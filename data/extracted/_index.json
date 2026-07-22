@@ -1,0 +1,177 @@
+{
+  "demo_today": "2026-07-22",
+  "count": 14,
+  "contracts": [
+    {
+      "id": "CTS-2023-0417",
+      "type": "Contract to Sell",
+      "title": "Contract to Sell \u2014 Avida Towers Verte, Unit 21-C",
+      "ayala_entity": "Avida Land Corporation",
+      "counterparty": "Maria Isabel R. Santos",
+      "project": "Avida Towers Verte",
+      "expiry_date": null,
+      "risk_flags": [
+        "Title transfer exceeding standard 12-month SLA window"
+      ]
+    },
+    {
+      "id": "CTS-2024-1188",
+      "type": "Contract to Sell",
+      "title": "Contract to Sell \u2014 Amaia Scapes Cavite, Lot 14 Blk 7",
+      "ayala_entity": "Amaia Land Corporation",
+      "counterparty": "Roberto and Cristina L. Aquino",
+      "project": "Amaia Scapes Cavite",
+      "expiry_date": null,
+      "risk_flags": [
+        "Buyer in arrears (2 installments)",
+        "Loan take-out documents outstanding"
+      ]
+    },
+    {
+      "id": "CTS-2022-0902",
+      "type": "Contract to Sell",
+      "title": "Contract to Sell \u2014 Alveo Park Triangle Residences, Unit 34-A",
+      "ayala_entity": "Alveo Land Corporation",
+      "counterparty": "Chan Wei Ming",
+      "project": "Park Triangle Residences (BGC)",
+      "expiry_date": null,
+      "risk_flags": []
+    },
+    {
+      "id": "CTS-2021-0555",
+      "type": "Contract to Sell",
+      "title": "Contract to Sell \u2014 Ayala Land Premier, Arbor Lanes Unit 8-B",
+      "ayala_entity": "Ayala Land Premier",
+      "counterparty": "Fernando J. Delgado",
+      "project": "Arbor Lanes (Arca South)",
+      "expiry_date": null,
+      "risk_flags": [
+        "Payment nearly complete \u2014 trigger title-transfer workflow soon"
+      ]
+    },
+    {
+      "id": "VSA-2024-0071",
+      "type": "Vendor Service Agreement",
+      "title": "Facilities Management Services Agreement \u2014 Ayala Malls Manila Bay",
+      "ayala_entity": "Ayala Malls (a division of Ayala Land, Inc.)",
+      "counterparty": "MetroClean Integrated Facilities Services Inc.",
+      "project": "Ayala Malls Manila Bay",
+      "expiry_date": "2026-08-26",
+      "risk_flags": [
+        "Auto-renewal notice deadline ALREADY PASSED \u2014 contract will auto-renew",
+        "SLA breached in Q2 2026 \u2014 penalty clause triggered",
+        "Expires in 35 days"
+      ]
+    },
+    {
+      "id": "VSA-2023-0210",
+      "type": "Vendor Service Agreement",
+      "title": "Security Services Agreement \u2014 Ayala Land Estates (Nuvali)",
+      "ayala_entity": "Ayala Land, Inc.",
+      "counterparty": "Sentinel Guard Force Corporation",
+      "project": "Nuvali Estate",
+      "expiry_date": "2027-01-08",
+      "risk_flags": [
+        "Renewal negotiation window opens in ~80 days"
+      ]
+    },
+    {
+      "id": "VSA-2025-0033",
+      "type": "Vendor Service Agreement",
+      "title": "IT Managed Services & Cloud Support Agreement",
+      "ayala_entity": "Ayala Land, Inc. \u2014 Corporate Technology",
+      "counterparty": "Northgate Digital Solutions Inc.",
+      "project": "Enterprise-wide",
+      "expiry_date": "2028-02-22",
+      "risk_flags": []
+    },
+    {
+      "id": "VSA-2022-0498",
+      "type": "Vendor Service Agreement",
+      "title": "Landscaping & Grounds Maintenance \u2014 Ayala Alabang Commercial",
+      "ayala_entity": "Ayala Land, Inc.",
+      "counterparty": "GreenScape Land Services Co.",
+      "project": "Ayala Alabang Commercial District",
+      "expiry_date": "2026-06-12",
+      "risk_flags": [
+        "CONTRACT EXPIRED 40 days ago \u2014 currently on holdover, no active SLA",
+        "Legal exposure: services rendered without signed agreement"
+      ]
+    },
+    {
+      "id": "CON-2024-0012",
+      "type": "Construction Agreement",
+      "title": "General Construction Agreement \u2014 Alveo Vantage Tower, Package 3",
+      "ayala_entity": "Makati Development Corporation (MDC)",
+      "counterparty": "Pinnacle Builders & Engineering Corp.",
+      "project": "Alveo Vantage Tower",
+      "expiry_date": "2027-09-05",
+      "risk_flags": [
+        "High-value contract \u2014 variation-order threshold to monitor"
+      ]
+    },
+    {
+      "id": "CON-2023-0088",
+      "type": "Construction Agreement",
+      "title": "Design-Build Agreement \u2014 Amaia Scapes Cavite Phase 4 Site Development",
+      "ayala_entity": "Makati Development Corporation (MDC)",
+      "counterparty": "TerraForm Civil Works Inc.",
+      "project": "Amaia Scapes Cavite Phase 4",
+      "expiry_date": "2026-09-20",
+      "risk_flags": [
+        "Project delayed 3 weeks \u2014 liquidated-damages exposure",
+        "Nears completion milestone in 60 days"
+      ]
+    },
+    {
+      "id": "CON-2022-0301",
+      "type": "Construction Agreement",
+      "title": "MEPF Works Subcontract \u2014 Ayala Triangle Gardens Tower 2",
+      "ayala_entity": "Makati Development Corporation (MDC)",
+      "counterparty": "PowerLine MEP Contractors Inc.",
+      "project": "Ayala Triangle Gardens Tower 2",
+      "expiry_date": "2026-06-22",
+      "risk_flags": [
+        "Retention release pending defects-liability expiry"
+      ]
+    },
+    {
+      "id": "LSE-2024-0455",
+      "type": "Lease Agreement",
+      "title": "Retail Lease Agreement \u2014 Greenbelt 5, Unit L2-118",
+      "ayala_entity": "Ayala Malls (Ayala Land, Inc.)",
+      "counterparty": "Lumiere Coffee Concepts Inc.",
+      "project": "Greenbelt 5",
+      "expiry_date": "2026-09-25",
+      "risk_flags": [
+        "Renewal option window PASSED \u2014 tenant has not exercised; unit may need re-leasing",
+        "Lease expires in 65 days"
+      ]
+    },
+    {
+      "id": "LSE-2023-0122",
+      "type": "Lease Agreement",
+      "title": "Office Lease Agreement \u2014 Ayala North Exchange Tower 1, 12th Floor",
+      "ayala_entity": "Ayala Land Offices (Ayala Land, Inc.)",
+      "counterparty": "Meridian BPO Services Philippines Inc.",
+      "project": "Ayala North Exchange",
+      "expiry_date": "2027-04-28",
+      "risk_flags": [
+        "Renewal discussions to begin ~190 days out"
+      ]
+    },
+    {
+      "id": "LSE-2022-0777",
+      "type": "Lease Agreement",
+      "title": "Anchor Tenant Lease \u2014 Ayala Malls Feliz, Cinema Complex",
+      "ayala_entity": "Ayala Malls (Ayala Land, Inc.)",
+      "counterparty": "StarView Cinemas Corporation",
+      "project": "Ayala Malls Feliz",
+      "expiry_date": "2026-08-11",
+      "risk_flags": [
+        "180-day non-renewal window PASSED \u2014 5-year auto-renewal about to trigger",
+        "Expires in 20 days \u2014 decision effectively locked in"
+      ]
+    }
+  ]
+}

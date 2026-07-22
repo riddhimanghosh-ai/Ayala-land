@@ -1,0 +1,46 @@
+{
+  "id": "CTS-2023-0417",
+  "type": "Contract to Sell",
+  "title": "Contract to Sell \u2014 Avida Towers Verte, Unit 21-C",
+  "ayala_entity": "Avida Land Corporation",
+  "counterparty": "Maria Isabel R. Santos",
+  "counterparty_role": "Buyer",
+  "project": "Avida Towers Verte",
+  "unit": "Tower 2, Unit 21-C, 58.2 sqm",
+  "effective_date": "2023-12-25",
+  "expiry_date": null,
+  "total_contract_price": "PHP 7,850,000.00",
+  "payment_terms": "20% down payment over 24 months, 80% via bank financing upon turnover.",
+  "amortization_monthly": "PHP 41,300.00",
+  "amortization_status": "Current \u2014 39 of 60 installments paid",
+  "next_payment_due": "2026-08-03",
+  "turnover_status": "Turned over 2025-11-15",
+  "title_status": "TCT transfer in process with Registry of Deeds \u2014 Taguig",
+  "tct_number": "TCT No. 148-2025019284",
+  "title_transfer_stage": "Documentary Stamp Tax paid; awaiting BIR eCAR",
+  "governing_law": "Republic of the Philippines; Maceda Law (RA 6552) applies",
+  "key_clauses": [
+    [
+      "Cancellation & Refund",
+      "Buyer with at least two (2) years of installments is entitled to a grace period and 50% cash surrender value per RA 6552."
+    ],
+    [
+      "Turnover Obligations",
+      "Seller shall deliver the unit within the committed turnover quarter, subject to a 6-month grace period."
+    ],
+    [
+      "Title Transfer",
+      "Seller, through Amicasa Process Solutions, shall process the transfer of title within 12 months of full payment."
+    ]
+  ],
+  "risk_flags": [
+    "Title transfer exceeding standard 12-month SLA window"
+  ],
+  "_generated_from": "data/generate_contracts.py",
+  "_demo_today": "2026-07-22",
+  "key_clause_pages": [
+    4,
+    5,
+    6
+  ]
+}

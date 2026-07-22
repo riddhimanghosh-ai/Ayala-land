@@ -1,0 +1,45 @@
+{
+  "id": "VSA-2024-0071",
+  "type": "Vendor Service Agreement",
+  "title": "Facilities Management Services Agreement \u2014 Ayala Malls Manila Bay",
+  "ayala_entity": "Ayala Malls (a division of Ayala Land, Inc.)",
+  "counterparty": "MetroClean Integrated Facilities Services Inc.",
+  "counterparty_role": "Service Provider",
+  "project": "Ayala Malls Manila Bay",
+  "unit": null,
+  "effective_date": "2025-08-26",
+  "expiry_date": "2026-08-26",
+  "total_contract_price": "PHP 42,000,000.00 per annum",
+  "payment_terms": "Monthly billing, net 30 days.",
+  "renewal_terms": "Auto-renews for 1 year unless either party gives 60 days' written notice.",
+  "notice_deadline": "2026-06-27",
+  "sla": "99.5% cleaning-schedule adherence; response to critical incidents within 2 hours.",
+  "sla_status": "Breached \u2014 Q2 2026 adherence at 96.8%; two critical incidents exceeded response window.",
+  "governing_law": "Republic of the Philippines; arbitration under PDRCI rules.",
+  "key_clauses": [
+    [
+      "Service Levels",
+      "Provider guarantees 99.5% adherence; penalties of 2% of monthly fee per percentage point below threshold."
+    ],
+    [
+      "Auto-Renewal",
+      "Agreement renews automatically for successive one-year terms absent 60 days' prior written notice."
+    ],
+    [
+      "Indemnity",
+      "Provider indemnifies Ayala Malls against third-party claims arising from provider negligence."
+    ]
+  ],
+  "risk_flags": [
+    "Auto-renewal notice deadline ALREADY PASSED \u2014 contract will auto-renew",
+    "SLA breached in Q2 2026 \u2014 penalty clause triggered",
+    "Expires in 35 days"
+  ],
+  "_generated_from": "data/generate_contracts.py",
+  "_demo_today": "2026-07-22",
+  "key_clause_pages": [
+    4,
+    5,
+    6
+  ]
+}

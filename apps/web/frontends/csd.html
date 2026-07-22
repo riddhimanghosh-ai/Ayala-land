@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1200, initial-scale=1" />
+<title>Amicasa CSD Console · Ayala Land</title>
+<style>
+  :root {
+    --ink: #0A0A0A; --ink-2: #1A1A1A; --muted: #5C6066; --muted-2: #8A8F96;
+    --rule: #E5E5E5; --rule-2: #F0F0F0; --paper: #FFFFFF; --paper-2: #FAFAF8;
+    --accent: #0D7D7D; --accent-soft: #E6F5F5; --warn: #C0392B; --ok: #0A7C53;
+    --f-display: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --f-serif: 'Source Serif 4', 'Charter', Georgia, serif;
+    --f-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--f-display); font-size: 15px; color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
+  .topbar { height: 64px; border-bottom: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; }
+  .devx-mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; font-size: 14px; }
+  .devx-mark .dot { width: 6px; height: 6px; background: var(--accent); display: inline-block; }
+  .brand-right { display: flex; align-items: center; gap: 14px; font-family: var(--f-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .brand-right a { color: var(--muted); text-decoration: none; }
+  .brand-right a:hover { color: var(--accent); }
+  .tag { color: var(--accent); background: var(--accent-soft); padding: 4px 10px; font-weight: 600; }
+
+  .tabnav { border-bottom: 1px solid var(--rule); padding: 0 32px; display: flex; gap: 0; }
+  .tab { padding: 16px 18px 14px 0; margin-right: 28px; font-size: 13.5px; font-weight: 500; color: var(--muted); cursor: pointer; display: inline-flex; align-items: baseline; gap: 8px; border-bottom: 1px solid transparent; margin-bottom: -1px; user-select: none; }
+  .tab .n { font-family: var(--f-mono); font-size: 10px; color: var(--muted-2); letter-spacing: .1em; }
+  .tab:hover { color: var(--ink); }
+  .tab.active { color: var(--ink); border-bottom-color: var(--accent); }
+  .tab.active .n { color: var(--accent); }
+
+  .page { max-width: 1240px; margin: 0 auto; padding: 32px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .head { padding-bottom: 20px; border-bottom: 1px solid var(--ink); margin-bottom: 24px; }
+  .eyebrow { font-family: var(--f-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .eyebrow .a { color: var(--accent); }
+  h1 { font-size: 26px; font-weight: 500; letter-spacing: -.02em; margin: 8px 0 6px; }
+  h1 .em { font-family: var(--f-serif); font-style: italic; font-weight: 400; color: var(--accent); }
+  .lede { color: var(--muted); font-size: 14px; margin: 0; max-width: 640px; }
+
+  .stat-row { display: grid; grid-template-columns: repeat(4,1fr); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); margin: 0 0 28px; }
+  .stat { padding: 18px 20px 16px; border-right: 1px solid var(--rule); }
+  .stat:last-child { border-right: 0; }
+  .stat .lbl { font-family: var(--f-mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .stat .val { font-size: 34px; font-weight: 400; letter-spacing: -.03em; line-height: 1; }
+  .stat .val.warn { color: var(--warn); }
+
+  .table-tools { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+  .filter-input { padding: 9px 13px; border: 1px solid var(--rule); background: var(--paper); font-family: var(--f-display); font-size: 13px; width: 320px; outline: none; }
+  .filter-input:focus { border-color: var(--accent); }
+  .filter-bar { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; padding: 16px 18px; border: 1px solid var(--rule); background: var(--paper-2); margin-bottom: 16px; }
+  .filter-field { display: flex; flex-direction: column; gap: 5px; }
+  .filter-field label { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .filter-field select, .filter-field input[type="date"], .filter-field input[type="number"] {
+    padding: 7px 9px; border: 1px solid var(--rule); background: var(--paper); font-family: var(--f-display); font-size: 12.5px; outline: none; color: var(--ink-2);
+  }
+  .filter-field select:focus, .filter-field input:focus { border-color: var(--accent); }
+  .filter-field .range { display: flex; align-items: center; gap: 5px; }
+  .filter-field .range input { width: 92px; }
+  .filter-field .range span { color: var(--muted-2); font-size: 11px; }
+  .filter-reset { border: 1px solid var(--rule); background: var(--paper); color: var(--muted); padding: 8px 12px; font-size: 12px; cursor: pointer; font-family: var(--f-display); align-self: flex-end; }
+  .filter-reset:hover { border-color: var(--accent); color: var(--accent); }
+  table.grid { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.grid thead th { text-align: left; padding: 10px 10px 10px 0; font-family: var(--f-mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
+  table.grid tbody td { padding: 12px 10px 12px 0; border-bottom: 1px solid var(--rule-2); color: var(--ink-2); }
+  table.grid tbody tr { cursor: pointer; }
+  table.grid tbody tr:hover td { background: var(--paper-2); }
+  table.grid .party { font-weight: 500; color: var(--ink); }
+  .chip-status { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; font-family: var(--f-mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--rule); }
+  .chip-status .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
+  .chip-status.arrears { color: var(--warn); border-color: var(--warn); } .chip-status.arrears .dot { background: var(--warn); }
+  .chip-status.current, .chip-status.paid { color: var(--ok); } .chip-status.current .dot, .chip-status.paid .dot { background: var(--ok); }
+  .chip-status.complete { color: var(--ok); } .chip-status.complete .dot { background: var(--ok); }
+  .chip-status.in_progress { color: var(--ink-2); }
+  .chip-status.not_started { color: var(--muted); }
+
+  .layout { display: grid; grid-template-columns: 1fr 300px; gap: 24px; }
+  .chat-panel { background: var(--paper); border: 1px solid var(--rule); padding: 24px 28px; overflow-y: auto; min-height: 400px; max-height: 55vh; }
+  .chat-turn { display: grid; grid-template-columns: 40px 1fr; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--rule-2); }
+  .chat-turn:last-child { border-bottom: 0; }
+  .avatar { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--f-mono); font-size: 10.5px; font-weight: 500; border: 1px solid var(--ink); }
+  .avatar.user { background: var(--paper); color: var(--ink); }
+  .avatar.agent { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .who { font-family: var(--f-mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .who .a { color: var(--accent); }
+  .msg { font-size: 14.5px; line-height: 1.6; white-space: pre-wrap; }
+  .cite { display: inline-flex; padding: 2px 7px; background: var(--paper); border: 1px solid var(--rule); color: var(--ink-2); font-family: var(--f-mono); font-size: 10.5px; }
+  .suggestions { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+  .chip { border: 1px solid var(--rule); background: var(--paper); color: var(--ink-2); padding: 8px 14px; font-size: 13px; cursor: pointer; font-family: var(--f-display); }
+  .chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .composer { display: flex; align-items: center; gap: 12px; padding: 4px 4px 4px 16px; border: 1px solid var(--ink); background: var(--paper); }
+  .composer input { flex: 1; padding: 12px 0; border: 0; background: transparent; font: inherit; font-size: 14px; outline: none; }
+  .composer button { background: var(--ink); color: var(--paper); border: none; padding: 11px 20px; font-family: var(--f-display); font-size: 13px; font-weight: 500; cursor: pointer; }
+  .composer button:hover { background: var(--accent); }
+  .composer button:disabled { opacity: .45; cursor: default; }
+  .typing { font-size: 12.5px; color: var(--muted); font-style: italic; min-height: 18px; padding: 6px 2px; }
+  .sidebar { background: var(--paper); border: 1px solid var(--rule); padding: 20px 22px; height: fit-content; }
+  .h3 { font-size: 11px; font-family: var(--f-mono); text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin: 0 0 12px; }
+  .kv { display: grid; grid-template-columns: 80px 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--rule-2); font-size: 12.5px; }
+  .kv:last-of-type { border-bottom: 0; }
+  .kv .k { font-family: var(--f-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .kv .v { color: var(--ink); }
+  .divider { height: 1px; background: var(--rule); margin: 16px 0; }
+  .trace-item { border: 1px solid var(--rule); padding: 8px 10px; margin-bottom: 8px; font-size: 12px; }
+  .trace-item .a { color: var(--accent); font-weight: 600; }
+  .trace-empty { color: var(--muted); font-size: 12.5px; font-style: italic; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="devx-mark"><span class="dot"></span>devx labs</div>
+    <div class="brand-right"><a href="/">Home</a><a href="/legal">Legal</a><a href="/csd">CSD</a><a href="/buyer">Buyer</a><a href="/review">Review</a><span class="tag">Amicasa CSD</span></div>
+  </div>
+  <div class="tabnav">
+    <div class="tab active" data-tab="directory"><span class="n">01</span>Buyer Directory</div>
+    <div class="tab" data-tab="chat"><span class="n">02</span>Ask the Agent</div>
+  </div>
+
+  <div class="page">
+
+    <!-- ===== 01 BUYER DIRECTORY ===== -->
+    <section class="screen active" id="screen-directory">
+      <div class="head">
+        <div class="eyebrow"><span class="a">Section 01</span> · Buyer Directory</div>
+        <h1>Every buyer, <span class="em">one screen.</span></h1>
+        <p class="lede">Payment standing, turnover, and title-transfer stage for every Contract to Sell — live from the same data the agent uses.</p>
+      </div>
+      <div class="stat-row" id="stat-row"></div>
+
+      <div class="filter-bar">
+        <div class="filter-field">
+          <label>Search</label>
+          <input class="filter-input" id="buyer-filter" placeholder="Buyer, contract ID, project…" style="width:220px;" />
+        </div>
+        <div class="filter-field">
+          <label>Project</label>
+          <select id="filter-project"><option value="">All projects</option></select>
+        </div>
+        <div class="filter-field">
+          <label>Payment status</label>
+          <select id="filter-payment">
+            <option value="">All</option>
+            <option value="arrears">Arrears</option>
+            <option value="current">Current</option>
+            <option value="paid">Paid off</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label>Title stage</label>
+          <select id="filter-title">
+            <option value="">All</option>
+            <option value="not_started">Not started</option>
+            <option value="in_progress">In progress</option>
+            <option value="complete">Complete</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label>Effective date</label>
+          <div class="range">
+            <input type="date" id="filter-date-from" /><span>&ndash;</span><input type="date" id="filter-date-to" />
+          </div>
+        </div>
+        <div class="filter-field">
+          <label>Contract price (PHP)</label>
+          <div class="range">
+            <input type="number" id="filter-amt-min" placeholder="Min" /><span>&ndash;</span><input type="number" id="filter-amt-max" placeholder="Max" />
+          </div>
+        </div>
+        <button class="filter-reset" id="filter-reset">Reset filters</button>
+      </div>
+
+      <div class="table-tools">
+        <div class="eyebrow"><span class="a">Directory</span> · click a row to ask the agent about that buyer</div>
+        <div class="eyebrow" id="buyer-filter-count"></div>
+      </div>
+      <table class="grid">
+        <thead><tr>
+          <th>Contract</th><th>Buyer</th><th>Project / Unit</th><th>Effective Date</th>
+          <th>Contract Price</th><th>Payment</th><th>Next Payment Due</th><th>Title Stage</th><th>TCT No.</th><th>Turnover</th>
+        </tr></thead>
+        <tbody id="buyer-tbody"></tbody>
+      </table>
+    </section>
+
+    <!-- ===== 02 CHAT ===== -->
+    <section class="screen" id="screen-chat">
+      <div class="head">
+        <div class="eyebrow"><span class="a">Section 02</span> · Ask the Agent</div>
+        <h1>Look up any buyer, <span class="em">instantly.</span></h1>
+        <p class="lede">Give a buyer's name or contract number — the agent checks title-transfer stage, turnover status, and payment standing.</p>
+      </div>
+      <div class="layout">
+        <div>
+          <div class="chat-panel" id="chat-panel"></div>
+          <div class="suggestions">
+            <button class="chip" data-q="A buyer named Santos is calling — what's the status of her title and payments?">Look up "Santos"</button>
+            <button class="chip" data-q="What's the title transfer stage for CTS-2021-0555?">Status of CTS-2021-0555</button>
+            <button class="chip" data-q="The Aquino family is asking why they can't get their title yet.">Why no title — Aquino</button>
+          </div>
+          <div class="typing" id="typing"></div>
+          <div class="composer">
+            <input id="input" placeholder="Enter a buyer name or contract number…" autocomplete="off" />
+            <button id="send">Send</button>
+          </div>
+        </div>
+        <aside class="sidebar">
+          <div class="h3">Session</div>
+          <div class="kv"><div class="k">Console</div><div class="v">Amicasa CSD</div></div>
+          <div class="kv"><div class="k">Model</div><div class="v" id="ctx-model">—</div></div>
+          <div class="kv" style="border-bottom:0;"><div class="k">Scope</div><div class="v">All buyer contracts</div></div>
+          <div class="divider"></div>
+          <div class="h3">Orchestration</div>
+          <div id="trace"><div class="trace-empty">Ask something to see the router dispatch to a specialist.</div></div>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+<script>
+let sessionId = null;
+fetch('/api/meta').then(r=>r.json()).then(m => document.getElementById('ctx-model').textContent = m.model);
+
+/* ---- Tabs ---- */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === tab));
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-' + tab.dataset.tab));
+  });
+});
+function goTab(name){ document.querySelector(`.tab[data-tab="${name}"]`).click(); }
+
+function esc(s){ const d=document.createElement('div'); d.textContent=s??''; return d.innerHTML; }
+function fmt(text){
+  return esc(text)
+    .replace(/\.\s+(?=\*\*[A-Z][a-zA-Z ]{2,30}:\*\*)/g, '.\n\n')
+    .replace(/\s(\d{1,2}\.)\s+(?=[A-Z*])/g, '\n\n$1 ')
+    .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^\s*[\*\-]\s+/gm,'&bull;&nbsp; ')
+    .replace(/\[([A-Z]{3}-\d{4}-\d{4})(,\s*[A-Z]{3}-\d{4}-\d{4})*\]/g, m=>`<span class="cite">${m}</span>`);
+}
+const AGENT_LABELS = {contract_router:'Router', ingestion_agent:'Ingestion', clause_agent:'Clause Extraction', renewal_agent:'Renewal Watcher', qa_agent:'Q&A', title_agent:'Title Status'};
+
+/* ================= 01 BUYER DIRECTORY ================= */
+let BUYERS = [];
+const STATUS_LABEL = { arrears: 'Arrears', current: 'Current', paid: 'Paid off', in_progress: 'In progress', complete: 'Complete', not_started: 'Not started' };
+
+function currentFilters(){
+  return {
+    q: document.getElementById('buyer-filter').value.trim().toLowerCase(),
+    project: document.getElementById('filter-project').value,
+    payment: document.getElementById('filter-payment').value,
+    title: document.getElementById('filter-title').value,
+    dateFrom: document.getElementById('filter-date-from').value,
+    dateTo: document.getElementById('filter-date-to').value,
+    amtMin: document.getElementById('filter-amt-min').value,
+    amtMax: document.getElementById('filter-amt-max').value,
+  };
+}
+
+function applyFilters(){
+  const f = currentFilters();
+  const rows = BUYERS.filter(b => {
+    if (f.q && ![b.contract_id, b.buyer, b.project].some(v => (v||'').toLowerCase().includes(f.q))) return false;
+    if (f.project && b.project !== f.project) return false;
+    if (f.payment && b.payment_bucket !== f.payment) return false;
+    if (f.title && b.title_bucket !== f.title) return false;
+    if (f.dateFrom && (!b.effective_date || b.effective_date < f.dateFrom)) return false;
+    if (f.dateTo && (!b.effective_date || b.effective_date > f.dateTo)) return false;
+    if (f.amtMin && b.contract_price_php < parseFloat(f.amtMin)) return false;
+    if (f.amtMax && b.contract_price_php > parseFloat(f.amtMax)) return false;
+    return true;
+  });
+  renderBuyerTable(rows);
+}
+
+function renderBuyerTable(rows){
+  document.getElementById('buyer-tbody').innerHTML = rows.map(b => `
+    <tr data-contract="${b.contract_id}" data-buyer="${esc(b.buyer)}">
+      <td class="mono" style="font-family:var(--f-mono); font-size:12px;">${b.contract_id}</td>
+      <td class="party">${esc(b.buyer)}</td>
+      <td>${esc(b.project||'')}<br/><span style="color:var(--muted); font-size:12px;">${esc(b.unit||'')}</span></td>
+      <td style="font-family:var(--f-mono); font-size:12px;">${b.effective_date||'—'}</td>
+      <td style="font-size:12.5px;">${esc(b.total_contract_price||'—')}</td>
+      <td><span class="chip-status ${b.payment_bucket}"><span class="dot"></span>${STATUS_LABEL[b.payment_bucket]}</span></td>
+      <td style="font-family:var(--f-mono); font-size:12px;">${b.next_payment_due||'—'}</td>
+      <td><span class="chip-status ${b.title_bucket}"><span class="dot"></span>${STATUS_LABEL[b.title_bucket]}</span></td>
+      <td style="font-family:var(--f-mono); font-size:11.5px;">${esc(b.tct_number||'—')}</td>
+      <td style="font-size:12.5px;">${esc(b.turnover_status||'—')}</td>
+    </tr>`).join('');
+  document.getElementById('buyer-filter-count').textContent = `${rows.length} of ${BUYERS.length}`;
+  document.querySelectorAll('#buyer-tbody tr').forEach(tr => tr.addEventListener('click', () => {
+    goTab('chat');
+    send(`What is the title, turnover, and payment status for ${tr.dataset.buyer} (${tr.dataset.contract})?`);
+  }));
+}
+
+['buyer-filter','filter-project','filter-payment','filter-title','filter-date-from','filter-date-to','filter-amt-min','filter-amt-max']
+  .forEach(id => document.getElementById(id).addEventListener('input', applyFilters));
+
+document.getElementById('filter-reset').addEventListener('click', () => {
+  document.getElementById('buyer-filter').value = '';
+  ['filter-project','filter-payment','filter-title'].forEach(id => document.getElementById(id).value = '');
+  ['filter-date-from','filter-date-to','filter-amt-min','filter-amt-max'].forEach(id => document.getElementById(id).value = '');
+  applyFilters();
+});
+
+fetch('/api/csd/buyers').then(r=>r.json()).then(d => {
+  BUYERS = d.buyers;
+  document.getElementById('stat-row').innerHTML = `
+    <div class="stat"><div class="lbl">Total buyers</div><div class="val">${d.count}</div></div>
+    <div class="stat"><div class="lbl">In arrears</div><div class="val warn">${d.arrears_count}</div></div>
+    <div class="stat"><div class="lbl">Title in progress</div><div class="val">${d.title_in_progress_count}</div></div>
+    <div class="stat"><div class="lbl">Title complete</div><div class="val">${d.title_complete_count}</div></div>
+  `;
+  const projects = [...new Set(BUYERS.map(b => b.project).filter(Boolean))].sort();
+  document.getElementById('filter-project').innerHTML = '<option value="">All projects</option>' +
+    projects.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
+  applyFilters();
+});
+
+/* ================= 02 CHAT ================= */
+const panel = document.getElementById('chat-panel');
+function addTurn(who, html){
+  const d = document.createElement('div'); d.className='chat-turn';
+  d.innerHTML = `<div class="avatar ${who}">${who==='user'?'You':'AI'}</div><div><div class="who">${who==='user'?'You':'<span class=\"a\">Contract & Legal Agent</span>'}</div><div class="msg">${html}</div></div>`;
+  panel.appendChild(d); panel.scrollTop = panel.scrollHeight;
+}
+addTurn('agent', "Hi! Give me a buyer's name or contract number and I'll pull up their title-transfer, turnover, and payment status.");
+
+async function send(text){
+  if(!text || !text.trim()) return;
+  addTurn('user', esc(text));
+  document.getElementById('input').value='';
+  document.getElementById('send').disabled = true;
+  document.getElementById('typing').textContent = 'Looking it up…';
+  try{
+    const res = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({persona:'csd', session_id: sessionId, message: text})}).then(r=>r.json());
+    sessionId = res.session_id;
+    addTurn('agent', fmt(res.answer));
+    const specialists = (res.agents_used||[]).filter(a=>a!=='contract_router');
+    document.getElementById('trace').innerHTML = specialists.length
+      ? `<div class="trace-item">Routed to <span class="a">${specialists.map(a=>AGENT_LABELS[a]||a).join(', ')}</span></div>`
+      : '<div class="trace-empty">No specialist delegation on this turn.</div>';
+  }catch(e){
+    addTurn('agent', '⚠️ Could not reach the agent server.');
+  }finally{
+    document.getElementById('typing').textContent='';
+    document.getElementById('send').disabled = false;
+  }
+}
+document.getElementById('send').addEventListener('click', ()=>send(document.getElementById('input').value));
+document.getElementById('input').addEventListener('keydown', e=>{ if(e.key==='Enter') send(e.target.value); });
+document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click', ()=>send(c.dataset.q)));
+</script>
+</body>
+</html>

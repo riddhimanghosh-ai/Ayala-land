@@ -1,0 +1,41 @@
+{
+  "id": "CTS-2021-0555",
+  "type": "Contract to Sell",
+  "title": "Contract to Sell \u2014 Ayala Land Premier, Arbor Lanes Unit 8-B",
+  "ayala_entity": "Ayala Land Premier",
+  "counterparty": "Fernando J. Delgado",
+  "counterparty_role": "Buyer",
+  "project": "Arbor Lanes (Arca South)",
+  "unit": "Building 3, Unit 8-B, 156 sqm",
+  "effective_date": "2022-03-05",
+  "expiry_date": null,
+  "total_contract_price": "PHP 22,900,000.00",
+  "payment_terms": "50% spread over 48 months, 50% via in-house financing.",
+  "amortization_monthly": "PHP 238,500.00",
+  "amortization_status": "Current \u2014 44 of 48 installments paid",
+  "next_payment_due": "2026-07-31",
+  "turnover_status": "Turned over 2024-12-20",
+  "title_status": "TCT transfer in process",
+  "tct_number": "TCT No. 148-2024022190",
+  "title_transfer_stage": "eCAR released; awaiting Registry of Deeds annotation",
+  "governing_law": "Republic of the Philippines",
+  "key_clauses": [
+    [
+      "In-House Financing",
+      "Interest at 9.5% per annum on the financed balance; repriced every 12 months."
+    ],
+    [
+      "Title Transfer",
+      "Transfer of title to be completed within 12 months of full payment through Amicasa Process Solutions."
+    ]
+  ],
+  "risk_flags": [
+    "Payment nearly complete \u2014 trigger title-transfer workflow soon"
+  ],
+  "_generated_from": "data/generate_contracts.py",
+  "_demo_today": "2026-07-22",
+  "key_clause_pages": [
+    4,
+    5
+  ]
+}

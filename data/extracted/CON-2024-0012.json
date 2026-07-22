@@ -1,0 +1,48 @@
+{
+  "id": "CON-2024-0012",
+  "type": "Construction Agreement",
+  "title": "General Construction Agreement \u2014 Alveo Vantage Tower, Package 3",
+  "ayala_entity": "Makati Development Corporation (MDC)",
+  "counterparty": "Pinnacle Builders & Engineering Corp.",
+  "counterparty_role": "General Contractor",
+  "project": "Alveo Vantage Tower",
+  "unit": "Structural works, Package 3 (Levels 20-38)",
+  "effective_date": "2025-12-14",
+  "expiry_date": "2027-09-05",
+  "total_contract_price": "PHP 1,240,000,000.00",
+  "payment_terms": "Monthly progress billing, less 10% retention.",
+  "renewal_terms": "Not applicable \u2014 fixed completion milestone.",
+  "notice_deadline": null,
+  "sla": "Substantial completion by committed milestone; liquidated damages for delay.",
+  "sla_status": "On schedule \u2014 46% complete as of last billing.",
+  "governing_law": "Republic of the Philippines; CIAC arbitration.",
+  "key_clauses": [
+    [
+      "Liquidated Damages",
+      "Delay damages of 1/10 of 1% of contract price per day of delay, capped at 10%."
+    ],
+    [
+      "Retention",
+      "10% retention released 50% at substantial completion, 50% after the 12-month defects-liability period."
+    ],
+    [
+      "Variation Orders",
+      "Change orders exceeding 5% of contract price require Ayala Land executive approval."
+    ],
+    [
+      "Performance Bond",
+      "Contractor posts a performance bond equal to 15% of the contract price."
+    ]
+  ],
+  "risk_flags": [
+    "High-value contract \u2014 variation-order threshold to monitor"
+  ],
+  "_generated_from": "data/generate_contracts.py",
+  "_demo_today": "2026-07-22",
+  "key_clause_pages": [
+    4,
+    5,
+    6,
+    7
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "LSE-2023-0122",
+  "type": "Lease Agreement",
+  "title": "Office Lease Agreement \u2014 Ayala North Exchange Tower 1, 12th Floor",
+  "ayala_entity": "Ayala Land Offices (Ayala Land, Inc.)",
+  "counterparty": "Meridian BPO Services Philippines Inc.",
+  "counterparty_role": "Tenant",
+  "project": "Ayala North Exchange",
+  "unit": "Tower 1, 12th Floor, 1,450 sqm",
+  "effective_date": "2024-11-09",
+  "expiry_date": "2027-04-28",
+  "total_contract_price": "PHP 15,660,000.00 per annum",
+  "payment_terms": "Monthly, plus CUSA (common-use service area) dues.",
+  "renewal_terms": "Renewable by mutual agreement; right of first refusal to tenant.",
+  "notice_deadline": "2027-01-28",
+  "sla": null,
+  "sla_status": null,
+  "governing_law": "Republic of the Philippines.",
+  "key_clauses": [
+    [
+      "Security Deposit",
+      "Three (3) months' rent as security deposit, refundable less damages."
+    ],
+    [
+      "Right of First Refusal",
+      "Tenant has first refusal on renewal at prevailing market rates."
+    ],
+    [
+      "PEZA Compliance",
+      "Premises are PEZA-registered; tenant maintains PEZA locator status."
+    ]
+  ],
+  "risk_flags": [
+    "Renewal discussions to begin ~190 days out"
+  ],
+  "_generated_from": "data/generate_contracts.py",
+  "_demo_today": "2026-07-22",
+  "key_clause_pages": [
+    4,
+    5,
+    6
+  ]
+}

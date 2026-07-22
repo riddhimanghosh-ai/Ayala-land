@@ -1,0 +1,43 @@
+{
+  "id": "VSA-2023-0210",
+  "type": "Vendor Service Agreement",
+  "title": "Security Services Agreement \u2014 Ayala Land Estates (Nuvali)",
+  "ayala_entity": "Ayala Land, Inc.",
+  "counterparty": "Sentinel Guard Force Corporation",
+  "counterparty_role": "Service Provider",
+  "project": "Nuvali Estate",
+  "unit": null,
+  "effective_date": "2025-01-08",
+  "expiry_date": "2027-01-08",
+  "total_contract_price": "PHP 31,500,000.00 per annum",
+  "payment_terms": "Monthly billing, net 15 days.",
+  "renewal_terms": "Renewable by mutual written agreement; no auto-renewal.",
+  "notice_deadline": "2026-10-10",
+  "sla": "24/7 coverage across 42 posts; guard-to-post fill rate 98%.",
+  "sla_status": "Compliant \u2014 fill rate 98.7% for Q2 2026.",
+  "governing_law": "Republic of the Philippines.",
+  "key_clauses": [
+    [
+      "Manpower Guarantee",
+      "Provider maintains a relief pool of at least 10% of deployed strength."
+    ],
+    [
+      "Renewal",
+      "Renewal requires a fresh signed agreement at least 90 days before expiry."
+    ],
+    [
+      "Data Privacy",
+      "Provider complies with RA 10173 (Data Privacy Act) for CCTV and visitor data."
+    ]
+  ],
+  "risk_flags": [
+    "Renewal negotiation window opens in ~80 days"
+  ],
+  "_generated_from": "data/generate_contracts.py",
+  "_demo_today": "2026-07-22",
+  "key_clause_pages": [
+    4,
+    5,
+    6
+  ]
+}

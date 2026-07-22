@@ -1,0 +1,16 @@
+# apps/agent — the ADK Router + 5 sub-agents, deployed to Vertex AI Agent Engine.
+# NOT deployed to Vercel. Installed into the shared local .venv for dev/deploy.
+
+# --- Core: Gemini Enterprise Agent Development Kit ---
+google-adk>=1.0.0
+
+# --- Cloud services the agent's tools call ---
+google-cloud-documentai>=2.20.0        # Document AI: OCR + contract entity extraction
+google-cloud-discoveryengine>=0.11.0   # Vertex AI Search: grounded RAG data store
+google-cloud-aiplatform[agent_engines]>=1.60.0  # Agent Engine deployment + Vertex backend
+google-cloud-storage>=2.10.0           # staging contracts for Document AI / data store
+
+# --- Data + utilities ---
+reportlab>=4.0.0                        # generate synthetic contract PDFs
+python-dotenv>=1.0.0
+pydantic>=2.0.0

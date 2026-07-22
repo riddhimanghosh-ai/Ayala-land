@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+data/search_manifest.jsonl
+.DS_Store
+
+# Never commit service account keys or other credentials.
+*-key.json
+*serviceaccount*.json
+*service-account*.json
+.secrets/
+credentials.json

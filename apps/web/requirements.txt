@@ -1,0 +1,14 @@
+# apps/web — FastAPI server + 3 persona frontends. Deployable to Vercel.
+# Deliberately does NOT depend on google-adk: chat calls the already-deployed
+# Agent Engine resource remotely, so no ADK runtime needs to ship in this
+# app's (serverless) deployment. Keeps cold starts light.
+
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+
+google-cloud-aiplatform>=1.60.0        # to call the deployed Agent Engine resource
+google-cloud-documentai>=2.20.0        # live Document AI extraction (Ingestion tab)
+google-cloud-discoveryengine>=0.11.0   # Vertex AI Search (Q&A grounding fallback path)
+
+python-dotenv>=1.0.0
+pydantic>=2.0.0

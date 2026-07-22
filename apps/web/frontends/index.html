@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1200, initial-scale=1" />
+<title>Ayala Land — Contract & Legal Agent</title>
+<style>
+  :root {
+    --ink: #0A0A0A; --ink-2: #1A1A1A; --muted: #5C6066; --muted-2: #8A8F96;
+    --rule: #E5E5E5; --rule-2: #F0F0F0; --paper: #FFFFFF; --paper-2: #FAFAF8;
+    --accent: #1E6FFF; --accent-soft: #E8F0FF;
+    --f-display: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --f-serif: 'Source Serif 4', 'Charter', Georgia, serif;
+    --f-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--f-display); font-size: 15px; color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
+  .topbar { height: 64px; border-bottom: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; }
+  .devx-mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; font-size: 14px; }
+  .devx-mark .dot { width: 6px; height: 6px; background: var(--accent); display: inline-block; }
+  .brand-right { font-family: var(--f-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .hero { max-width: 1000px; margin: 0 auto; padding: 72px 32px 32px; }
+  .eyebrow { font-family: var(--f-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .eyebrow .a { color: var(--accent); }
+  h1 { font-size: 40px; font-weight: 500; letter-spacing: -.022em; margin: 10px 0 16px; line-height: 1.1; }
+  h1 .em { font-family: var(--f-serif); font-style: italic; font-weight: 400; color: var(--accent); }
+  .lede { color: var(--muted); max-width: 680px; font-size: 16px; line-height: 1.6; margin: 0 0 40px; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border-top: 1px solid var(--ink); }
+  @media (max-width: 860px) { .cards { grid-template-columns: 1fr; } }
+  .pcard { display: block; text-decoration: none; color: var(--ink); padding: 28px 24px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); transition: background 150ms; }
+  .pcard:last-child { border-right: 0; }
+  .pcard:hover { background: var(--paper-2); }
+  .pcard .tag { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  .pcard h3 { margin: 14px 0 8px; font-size: 19px; font-weight: 500; letter-spacing: -.01em; }
+  .pcard p { color: var(--muted); font-size: 13.5px; margin: 0; line-height: 1.55; }
+  .pcard .go { margin-top: 16px; font-family: var(--f-mono); font-size: 11px; color: var(--muted-2); }
+  .footer { max-width: 1000px; margin: 40px auto 0; padding: 24px 32px; border-top: 1px solid var(--rule); font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="devx-mark"><span class="dot"></span>devx labs</div>
+    <div class="brand-right">Ayala Land / Contract &amp; Legal Agent / Gemini Enterprise</div>
+  </div>
+  <div class="hero">
+    <div class="eyebrow"><span class="a">Gemini Enterprise</span> · devx labs × Google Cloud</div>
+    <h1>Contract &amp; Legal Intelligence,<br/><span class="em">one agent, three consoles.</span></h1>
+    <p class="lede">A Router agent dispatches to five specialist sub-agents — Ingestion, Clause Extraction,
+      Renewal Watcher, Q&amp;A, and Title Status — deployed on Vertex AI Agent Engine and grounded via
+      Document AI and Vertex AI Search.</p>
+    <div class="cards">
+      <a class="pcard" href="/legal">
+        <div class="tag">Legal Team</div>
+        <h3>Legal Console</h3>
+        <p>Portfolio dashboard, live Document AI ingestion, renewal &amp; SLA alerts, and grounded Q&amp;A across the full repository.</p>
+        <div class="go">Open the console &rarr;</div>
+      </a>
+      <a class="pcard" href="/csd">
+        <div class="tag">Amicasa CSD</div>
+        <h3>Customer Service Console</h3>
+        <p>Look up any buyer by name or contract number and get title-transfer, turnover, and payment status instantly.</p>
+        <div class="go">Open the console &rarr;</div>
+      </a>
+      <a class="pcard" href="/buyer">
+        <div class="tag">Homebuyer</div>
+        <h3>Buyer Portal</h3>
+        <p>A buyer's self-service view — “Where is my title?”, “Is my unit turned over?”, “When is my next payment?”</p>
+        <div class="go">Open the console &rarr;</div>
+      </a>
+      <a class="pcard" href="/review">
+        <div class="tag">Internal Review</div>
+        <h3>Review Queue</h3>
+        <p>Drafted communications routed to Legal, Procurement, or Commercial — pending approval before anything goes out.</p>
+        <div class="go">Open the console &rarr;</div>
+      </a>
+    </div>
+  </div>
+  <div class="footer">Confidential · Ayala Land × devx labs × Google Cloud · Synthetic demo data</div>
+</body>
+</html>

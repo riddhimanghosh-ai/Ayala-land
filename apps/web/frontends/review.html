@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1200, initial-scale=1" />
+<title>Review Queue · Ayala Land</title>
+<style>
+  :root {
+    --ink: #0A0A0A; --ink-2: #1A1A1A; --muted: #5C6066; --muted-2: #8A8F96;
+    --rule: #E5E5E5; --rule-2: #F0F0F0; --paper: #FFFFFF; --paper-2: #FAFAF8;
+    --accent: #6B21A8; --accent-soft: #F3E8FD; --warn: #C0392B; --ok: #0A7C53;
+    --f-display: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --f-serif: 'Source Serif 4', 'Charter', Georgia, serif;
+    --f-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--f-display); font-size: 15px; color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
+  .topbar { height: 64px; border-bottom: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; }
+  .devx-mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; font-size: 14px; }
+  .devx-mark .dot { width: 6px; height: 6px; background: var(--accent); display: inline-block; }
+  .brand-right { display: flex; align-items: center; gap: 14px; font-family: var(--f-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .brand-right a { color: var(--muted); text-decoration: none; }
+  .brand-right a:hover { color: var(--accent); }
+  .tag { color: var(--accent); background: var(--accent-soft); padding: 4px 10px; font-weight: 600; }
+
+  .page { max-width: 1100px; margin: 0 auto; padding: 32px; }
+  .head { padding-bottom: 20px; border-bottom: 1px solid var(--ink); margin-bottom: 24px; }
+  .eyebrow { font-family: var(--f-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .eyebrow .a { color: var(--accent); }
+  h1 { font-size: 26px; font-weight: 500; letter-spacing: -.02em; margin: 8px 0 6px; }
+  h1 .em { font-family: var(--f-serif); font-style: italic; font-weight: 400; color: var(--accent); }
+  .lede { color: var(--muted); font-size: 14px; margin: 0; max-width: 680px; }
+
+  .team-picker { display: flex; align-items: center; gap: 10px; margin: 24px 0; flex-wrap: wrap; }
+  .team-picker .lbl { font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+  .team-btn { border: 1px solid var(--rule); background: var(--paper); color: var(--ink-2); padding: 9px 16px; font-size: 13.5px; cursor: pointer; font-family: var(--f-display); font-weight: 500; }
+  .team-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .team-btn.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .team-btn .count { font-family: var(--f-mono); font-size: 11px; margin-left: 6px; opacity: .7; }
+
+  .section-hd { font-family: var(--f-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 32px 0 12px; padding-top: 20px; border-top: 1px solid var(--rule); }
+  .section-hd:first-of-type { border-top: 0; padding-top: 0; }
+
+  .review-card { border: 1px solid var(--rule); padding: 20px 24px; margin-bottom: 14px; }
+  .review-card.pending { border-left: 2px solid var(--accent); }
+  .review-card.sent { border-left: 2px solid var(--ok); opacity: .85; }
+  .review-card.needs_edits { border-left: 2px solid var(--warn); opacity: .85; }
+  .rc-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+  .rc-title { font-weight: 500; font-size: 15px; }
+  .rc-meta { font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+  .rc-status { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; padding: 3px 9px; border: 1px solid var(--rule); }
+  .rc-status.pending { color: var(--accent); border-color: var(--accent); }
+  .rc-status.sent { color: var(--ok); border-color: var(--ok); }
+  .rc-status.needs_edits { color: var(--warn); border-color: var(--warn); }
+  .rc-draft { background: var(--paper-2); border: 1px solid var(--rule); padding: 14px 16px; font-size: 13.5px; line-height: 1.6; color: var(--ink-2); white-space: pre-wrap; margin: 10px 0; }
+  .rc-edit { width: 100%; box-sizing: border-box; background: var(--paper); border: 1px solid var(--accent); padding: 14px 16px; font-size: 13.5px; line-height: 1.6; color: var(--ink-2); font-family: var(--f-display); margin: 10px 0; resize: vertical; min-height: 160px; }
+  .rc-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .btn { border: 1px solid var(--ink); background: var(--paper); color: var(--ink); padding: 8px 16px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: var(--f-display); }
+  .btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.primary { background: var(--ink); color: var(--paper); }
+  .btn.primary:hover { background: var(--accent); border-color: var(--accent); }
+  .btn.ghost { border-color: var(--rule); color: var(--muted); }
+  .btn.ghost:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .empty { color: var(--muted); font-size: 13.5px; font-style: italic; padding: 24px 0; }
+  .note { font-size: 12px; color: var(--muted-2); margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--rule); }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="devx-mark"><span class="dot"></span>devx labs</div>
+    <div class="brand-right"><a href="/">Home</a><a href="/legal">Legal</a><a href="/csd">CSD</a><a href="/buyer">Buyer</a><a href="/review">Review</a><span class="tag">Review Queue</span></div>
+  </div>
+  <div class="page">
+    <div class="head">
+      <div class="eyebrow"><span class="a">Internal Review</span> · routed from Alerts</div>
+      <h1>Your team's <span class="em">pending review.</span></h1>
+      <p class="lede">Drafted communications flagged by Amicasa/post-sales or the Legal console land here — pick your team below to see what's waiting on you.</p>
+    </div>
+
+    <div class="team-picker">
+      <span class="lbl">Viewing as</span>
+      <div id="team-buttons"></div>
+    </div>
+
+    <div style="margin: 8px 0 4px;">
+      <input id="review-search" placeholder="Search this team's items by contract, title, or draft text…"
+        style="width:100%; max-width:520px; padding:9px 13px; border:1px solid var(--rule); background:var(--paper); font-family:var(--f-display); font-size:13px; outline:none;" />
+    </div>
+
+    <div class="section-hd" id="pending-hd">Pending your review</div>
+    <div id="pending-list"></div>
+
+    <div class="section-hd">Recently resolved</div>
+    <div id="resolved-list"></div>
+
+    <div class="note">This queue is in-memory for this demo and resets if the server restarts. Approving a draft here marks it "sent" — no real email is transmitted.</div>
+  </div>
+
+<script>
+const TEAM_ORDER = ['legal', 'procurement', 'commercial'];
+let currentTeam = localStorage.getItem('review_team') || 'legal';
+if (!TEAM_ORDER.includes(currentTeam)) currentTeam = 'legal';
+
+function esc(s){ const d=document.createElement('div'); d.textContent=s??''; return d.innerHTML; }
+function fmt(text){
+  return esc(text)
+    .replace(/\.\s+(?=\*\*[A-Z][a-zA-Z ]{2,30}:\*\*)/g, '.\n\n')
+    .replace(/\s(\d{1,2}\.)\s+(?=[A-Z*])/g, '\n\n$1 ')
+    .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^\s*[\*\-]\s+/gm,'&bull;&nbsp; ')
+    .replace(/\[([A-Z]{3}-\d{4}-\d{4})(,\s*[A-Z]{3}-\d{4}-\d{4})*\]/g, m=>`<span class="cite">${m}</span>`);
+}
+function timeAgo(iso) {
+  const diffMin = Math.round((Date.parse(new Date().toISOString()) - Date.parse(iso)) / 60000);
+  if (diffMin < 1) return 'just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const h = Math.round(diffMin / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.round(h / 24)}d ago`;
+}
+
+async function loadQueue() {
+  const data = await fetch('/api/review/queue').then(r => r.json());
+  const teams = data.teams;
+  const counts = {};
+  TEAM_ORDER.forEach(t => counts[t] = data.items.filter(i => i.team === t && i.status === 'pending').length);
+
+  document.getElementById('team-buttons').innerHTML = TEAM_ORDER.map(t => `
+    <button class="team-btn ${t === currentTeam ? 'active' : ''}" data-team="${t}">
+      ${esc(teams[t])}${counts[t] ? `<span class="count">${counts[t]}</span>` : ''}
+    </button>`).join('');
+  document.querySelectorAll('.team-btn').forEach(b => b.addEventListener('click', () => {
+    currentTeam = b.dataset.team;
+    localStorage.setItem('review_team', currentTeam);
+    render(data.items.filter(i => i.team === currentTeam));
+    document.querySelectorAll('.team-btn').forEach(x => x.classList.toggle('active', x.dataset.team === currentTeam));
+  }));
+
+  render(data.items.filter(i => i.team === currentTeam));
+}
+
+document.getElementById('review-search').addEventListener('input', e => {
+  reviewQuery = e.target.value;
+  render(CURRENT_ITEMS);
+});
+
+let CURRENT_ITEMS = [];
+let reviewQuery = '';
+function render(items) {
+  CURRENT_ITEMS = items;   // team-scoped items (used for edit lookups)
+  const q = reviewQuery.trim().toLowerCase();
+  const shown = q
+    ? items.filter(i => [i.contract_id, i.contract_title, i.draft_text].some(v => (v||'').toLowerCase().includes(q)))
+    : items;
+  const pending = shown.filter(i => i.status === 'pending');
+  const resolved = shown.filter(i => i.status !== 'pending');
+
+  document.getElementById('pending-hd').textContent = `Pending your review (${pending.length})`;
+  document.getElementById('pending-list').innerHTML = pending.length ? pending.map(cardHtml).join('') :
+    '<div class="empty">Nothing waiting on this team right now.</div>';
+  document.getElementById('resolved-list').innerHTML = resolved.length ? resolved.map(cardHtml).join('') :
+    '<div class="empty">No resolved items yet.</div>';
+
+  document.querySelectorAll('.approve-btn').forEach(b => b.addEventListener('click', () => act(b.dataset.id, 'approve_send')));
+  document.querySelectorAll('.edits-btn').forEach(b => b.addEventListener('click', () => act(b.dataset.id, 'request_edits')));
+  document.querySelectorAll('.edit-btn').forEach(b => b.addEventListener('click', () => enterEditMode(b.dataset.id)));
+  document.querySelectorAll('.save-btn').forEach(b => b.addEventListener('click', () => saveEdit(b.dataset.id)));
+  document.querySelectorAll('.cancel-btn').forEach(b => b.addEventListener('click', () => loadQueue()));
+}
+
+function cardHtml(i) {
+  const statusLabel = { pending: 'Pending', sent: 'Sent', needs_edits: 'Needs edits' }[i.status];
+  return `
+    <div class="review-card ${i.status}" data-card-id="${i.id}">
+      <div class="rc-top">
+        <div>
+          <div class="rc-title">${esc(i.contract_title)}</div>
+          <div class="rc-meta">${esc(i.contract_id)} &middot; requested by ${esc(i.requested_by)} &middot; ${timeAgo(i.submitted_at)}</div>
+        </div>
+        <span class="rc-status ${i.status}">${statusLabel}</span>
+      </div>
+      <div class="rc-draft" id="draft-view-${i.id}">${fmt(i.draft_text)}</div>
+      ${i.status === 'pending' ? `
+        <div class="rc-actions" id="rc-actions-${i.id}">
+          <button class="btn primary approve-btn" data-id="${i.id}">Approve &amp; send</button>
+          <button class="btn ghost edits-btn" data-id="${i.id}">Request edits</button>
+          <button class="btn ghost edit-btn" data-id="${i.id}">Edit draft</button>
+        </div>` : `<div class="rc-meta">Resolved ${timeAgo(i.resolved_at)}</div>`}
+    </div>`;
+}
+
+function enterEditMode(id) {
+  const item = CURRENT_ITEMS.find(i => i.id === id);
+  if (!item) return;
+  document.getElementById(`draft-view-${id}`).outerHTML =
+    `<textarea class="rc-edit" id="draft-edit-${id}">${esc(item.draft_text)}</textarea>`;
+  document.getElementById(`rc-actions-${id}`).innerHTML = `
+    <button class="btn primary save-btn" data-id="${id}">Save changes</button>
+    <button class="btn ghost cancel-btn" data-id="${id}">Cancel</button>`;
+  document.querySelector(`.save-btn[data-id="${id}"]`).addEventListener('click', () => saveEdit(id));
+  document.querySelector(`.cancel-btn[data-id="${id}"]`).addEventListener('click', () => loadQueue());
+}
+
+async function saveEdit(id) {
+  const draft_text = document.getElementById(`draft-edit-${id}`).value;
+  await fetch(`/api/review/${id}/edit`, { method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ draft_text }) });
+  loadQueue();
+}
+
+async function act(id, action) {
+  await fetch(`/api/review/${id}/action`, { method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ action }) });
+  loadQueue();
+}
+
+loadQueue();
+</script>
+</body>
+</html>

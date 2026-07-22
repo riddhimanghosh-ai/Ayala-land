@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "builds": [
+    {
+      "src": "server/app.py",
+      "use": "@vercel/python",
+      "config": {
+        "includeFiles": ["frontends/**", "../../contract_agent/**", "../../data/extracted/**", "../../data/contracts/**"]
+      }
+    }
+  ],
+  "routes": [
+    { "src": "/assets/(.*)", "dest": "server/app.py" },
+    { "src": "/(.*)", "dest": "server/app.py" }
+  ]
+}

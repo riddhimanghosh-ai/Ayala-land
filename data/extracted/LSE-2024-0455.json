@@ -1,0 +1,44 @@
+{
+  "id": "LSE-2024-0455",
+  "type": "Lease Agreement",
+  "title": "Retail Lease Agreement \u2014 Greenbelt 5, Unit L2-118",
+  "ayala_entity": "Ayala Malls (Ayala Land, Inc.)",
+  "counterparty": "Lumiere Coffee Concepts Inc.",
+  "counterparty_role": "Tenant",
+  "project": "Greenbelt 5",
+  "unit": "Level 2, Unit 118, 92 sqm retail",
+  "effective_date": "2025-09-25",
+  "expiry_date": "2026-09-25",
+  "total_contract_price": "PHP 2,760,000.00 per annum base rent",
+  "payment_terms": "Higher of base rent or 12% of gross sales, billed monthly.",
+  "renewal_terms": "Tenant has an option to renew if exercised 90 days before expiry.",
+  "notice_deadline": "2026-06-27",
+  "sla": null,
+  "sla_status": null,
+  "governing_law": "Republic of the Philippines.",
+  "key_clauses": [
+    [
+      "Percentage Rent",
+      "Rent is the higher of base rent or 12% of monthly gross sales."
+    ],
+    [
+      "Renewal Option",
+      "Tenant must exercise the renewal option in writing at least 90 days before expiry."
+    ],
+    [
+      "Escalation",
+      "Base rent escalates 8% per annum upon renewal."
+    ]
+  ],
+  "risk_flags": [
+    "Renewal option window PASSED \u2014 tenant has not exercised; unit may need re-leasing",
+    "Lease expires in 65 days"
+  ],
+  "_generated_from": "data/generate_contracts.py",
+  "_demo_today": "2026-07-22",
+  "key_clause_pages": [
+    4,
+    5,
+    6
+  ]
+}

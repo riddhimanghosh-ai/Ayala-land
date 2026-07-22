@@ -1,0 +1,44 @@
+{
+  "id": "CON-2023-0088",
+  "type": "Construction Agreement",
+  "title": "Design-Build Agreement \u2014 Amaia Scapes Cavite Phase 4 Site Development",
+  "ayala_entity": "Makati Development Corporation (MDC)",
+  "counterparty": "TerraForm Civil Works Inc.",
+  "counterparty_role": "Design-Build Contractor",
+  "project": "Amaia Scapes Cavite Phase 4",
+  "unit": "Site development & horizontal works",
+  "effective_date": "2025-03-09",
+  "expiry_date": "2026-09-20",
+  "total_contract_price": "PHP 318,000,000.00",
+  "payment_terms": "Milestone-based billing, less 10% retention.",
+  "renewal_terms": "Not applicable \u2014 fixed completion.",
+  "notice_deadline": null,
+  "sla": "Completion by committed date; defects-liability period of 12 months.",
+  "sla_status": "Delayed \u2014 3 weeks behind on drainage works; LD clause at risk.",
+  "governing_law": "Republic of the Philippines; CIAC arbitration.",
+  "key_clauses": [
+    [
+      "Liquidated Damages",
+      "1/10 of 1% of contract price per day of delay, capped at 10%."
+    ],
+    [
+      "Defects Liability",
+      "Contractor rectifies defects within the 12-month period at no cost."
+    ],
+    [
+      "Force Majeure",
+      "Typhoon-related stoppages excused with documented notice within 7 days."
+    ]
+  ],
+  "risk_flags": [
+    "Project delayed 3 weeks \u2014 liquidated-damages exposure",
+    "Nears completion milestone in 60 days"
+  ],
+  "_generated_from": "data/generate_contracts.py",
+  "_demo_today": "2026-07-22",
+  "key_clause_pages": [
+    4,
+    5,
+    6
+  ]
+}

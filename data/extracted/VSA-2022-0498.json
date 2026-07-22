@@ -1,0 +1,39 @@
+{
+  "id": "VSA-2022-0498",
+  "type": "Vendor Service Agreement",
+  "title": "Landscaping & Grounds Maintenance \u2014 Ayala Alabang Commercial",
+  "ayala_entity": "Ayala Land, Inc.",
+  "counterparty": "GreenScape Land Services Co.",
+  "counterparty_role": "Service Provider",
+  "project": "Ayala Alabang Commercial District",
+  "unit": null,
+  "effective_date": "2023-09-06",
+  "expiry_date": "2026-06-12",
+  "total_contract_price": "PHP 9,600,000.00 per annum",
+  "payment_terms": "Monthly billing, net 30 days.",
+  "renewal_terms": "Expired; operating on month-to-month holdover.",
+  "notice_deadline": "2026-04-13",
+  "sla": "Weekly maintenance cycles; 48-hour response to ad-hoc requests.",
+  "sla_status": "At risk \u2014 operating without a current signed agreement.",
+  "governing_law": "Republic of the Philippines.",
+  "key_clauses": [
+    [
+      "Holdover",
+      "Continued service after expiry constitutes a month-to-month arrangement at the last agreed rate."
+    ],
+    [
+      "Renewal",
+      "A renewal must be executed to restore full service-level commitments."
+    ]
+  ],
+  "risk_flags": [
+    "CONTRACT EXPIRED 40 days ago \u2014 currently on holdover, no active SLA",
+    "Legal exposure: services rendered without signed agreement"
+  ],
+  "_generated_from": "data/generate_contracts.py",
+  "_demo_today": "2026-07-22",
+  "key_clause_pages": [
+    4,
+    5
+  ]
+}

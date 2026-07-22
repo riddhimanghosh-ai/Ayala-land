@@ -1,0 +1,8 @@
+# Root convenience install for local full-stack development — installs both
+# apps/agent (ADK + deploy tooling) and apps/web (FastAPI + frontends) into
+# one shared .venv, so you can run everything locally without juggling
+# multiple virtualenvs. Each app has its own leaner requirements.txt for
+# its actual deployment target (apps/agent -> Agent Engine, apps/web -> Vercel).
+
+-r apps/agent/requirements.txt
+-r apps/web/requirements.txt

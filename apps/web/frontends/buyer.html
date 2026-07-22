@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1300, initial-scale=1" />
+<title>Buyer & Residential · Ayala Land</title>
+<style>
+  :root {
+    --ink: #0A0A0A; --ink-2: #1A1A1A; --muted: #5C6066; --muted-2: #8A8F96;
+    --rule: #E5E5E5; --rule-2: #F0F0F0; --paper: #FFFFFF; --paper-2: #FAFAF8;
+    --accent: #15803D; --accent-soft: #EAF6EE; --blue: #1E6FFF; --warn: #C0392B; --ok: #0A7C53;
+    --f-display: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --f-serif: 'Source Serif 4', 'Charter', Georgia, serif;
+    --f-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--f-display); font-size: 15px; color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
+  .topbar { height: 60px; border-bottom: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; padding: 0 28px; }
+  .devx-mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; font-size: 14px; }
+  .devx-mark .dot { width: 6px; height: 6px; background: var(--accent); display: inline-block; }
+  .brand-right { display: flex; align-items: center; gap: 14px; font-family: var(--f-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .brand-right a { color: var(--muted); text-decoration: none; }
+  .brand-right a:hover { color: var(--accent); }
+
+  .page { max-width: 1360px; margin: 0 auto; padding: 24px 28px 64px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
+  .page-head h1 { font-size: 19px; font-weight: 600; letter-spacing: -.015em; margin: 0 0 3px; }
+  .page-head .sub { color: var(--muted); font-size: 12.5px; margin: 0; max-width: 720px; }
+  .picker { display: flex; align-items: center; gap: 8px; }
+  .picker label { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .picker select { padding: 7px 10px; border: 1px solid var(--rule); font-family: var(--f-display); font-size: 12.5px; outline: none; }
+  .picker select:focus { border-color: var(--accent); }
+
+  /* flow breadcrumb */
+  .flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border: 1px solid var(--rule); padding: 12px 16px; margin-bottom: 18px; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .flow .node { border: 1px solid var(--rule); padding: 5px 10px; color: var(--ink-2); }
+  .flow .node.agent { border-color: var(--blue); color: var(--blue); }
+  .flow .node.dashed { border-style: dashed; color: var(--muted); }
+  .flow .arr { color: var(--muted-2); }
+  .flow .legend { margin-left: auto; color: var(--muted-2); }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+  .panel { border: 1px solid var(--rule); background: var(--paper); }
+  .panel-hd { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; border-bottom: 1px solid var(--rule); font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .panel-hd .who { color: var(--ink-2); }
+  .panel-body { padding: 20px 22px; }
+
+  /* buyer left */
+  .buyer-q { background: var(--ink); color: #fff; padding: 14px 16px; font-size: 13.5px; line-height: 1.5; margin-bottom: 16px; }
+  .buyer-a-lead { font-size: 14px; color: var(--ink); margin-bottom: 14px; line-height: 1.5; }
+  .bstep { display: grid; grid-template-columns: 20px 1fr; gap: 12px; padding: 9px 0; align-items: start; }
+  .bmark { width: 14px; height: 14px; border: 1.5px solid var(--rule); background: var(--paper); margin-top: 2px; }
+  .bstep.done .bmark { background: var(--ink); border-color: var(--ink); }
+  .bstep.current .bmark { background: var(--blue); border-color: var(--blue); }
+  .bstep .blabel { font-size: 13.5px; color: var(--muted); }
+  .bstep.done .blabel { color: var(--ink); }
+  .bstep.current .blabel { color: var(--ink); font-weight: 600; }
+  .bstep .bnote { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+  .grounded-row { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .grounded-row .lbl { font-family: var(--f-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .cite { display: inline-flex; padding: 3px 8px; background: var(--paper); border: 1px solid var(--rule); color: var(--ink-2); font-family: var(--f-mono); font-size: 10.5px; }
+  .cite .n { color: var(--accent); margin-right: 5px; }
+
+  /* buyer scoped chat */
+  .composer { display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 14px; border: 1px solid var(--rule); background: var(--paper); margin-top: 16px; }
+  .composer input { flex: 1; padding: 10px 0; border: 0; background: transparent; font: inherit; font-size: 13.5px; outline: none; }
+  .composer button { background: var(--ink); color: #fff; border: 0; padding: 9px 16px; font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+  .composer button:hover { background: var(--accent); }
+  .composer button:disabled { opacity: .45; }
+  .typing { font-size: 12px; color: var(--muted); font-style: italic; min-height: 16px; padding: 4px 2px; }
+  .chat-extra { margin-top: 14px; }
+  .chat-extra .qa { border-top: 1px solid var(--rule-2); padding: 12px 0; }
+  .chat-extra .qa .q { font-size: 13px; color: var(--ink); font-weight: 500; }
+  .chat-extra .qa .a { font-size: 13px; color: var(--ink-2); line-height: 1.55; margin-top: 5px; white-space: pre-wrap; }
+
+  /* internal right */
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--rule-2); font-size: 13px; }
+  .kv .k { font-family: var(--f-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
+  .kv .v { color: var(--ink); }
+  .trace-hd { font-family: var(--f-mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 20px 0 10px; }
+  .tstep { display: grid; grid-template-columns: 18px 1fr; gap: 12px; padding: 8px 0; align-items: start; border-left: 1px solid var(--rule); margin-left: 4px; padding-left: 14px; position: relative; }
+  .tmark { width: 12px; height: 12px; border: 1.5px solid var(--rule); background: var(--paper); position: absolute; left: -6px; top: 10px; }
+  .tstep.done .tmark { background: var(--ink); border-color: var(--ink); }
+  .tstep.current .tmark { background: var(--blue); border-color: var(--blue); box-shadow: 0 0 0 3px #dbe7ff; }
+  .tstep .tl { font-size: 13px; color: var(--ink-2); }
+  .tstep.done .tl { color: var(--ink); }
+  .tstep.current .tl { font-weight: 600; }
+  .tstep.todo .tl { color: var(--muted); }
+  .tstep .sys { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted-2); border: 1px solid var(--rule); padding: 1px 6px; margin-left: 6px; }
+  .tstep .tdate { font-family: var(--f-mono); font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .agent-note { margin-top: 20px; padding: 14px 16px; border-left: 3px solid var(--blue); background: #f5f8ff; font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
+  .agent-note b { color: var(--ink); }
+  .actions { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+  .btn { border: 1px solid var(--ink); background: var(--paper); color: var(--ink); padding: 9px 14px; font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+  .btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.primary { background: var(--ink); color: #fff; }
+  .btn.primary:hover { background: var(--accent); border-color: var(--accent); }
+  .btn.ghost { border-color: var(--rule); color: var(--muted); }
+  .btn.ghost:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .resolved { margin-top: 14px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--ok); color: var(--ok); font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; padding: 5px 10px; }
+  .resolved .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+  .note { font-size: 11.5px; color: var(--muted-2); margin-top: 20px; }
+
+  /* ===== polish pass (consistency with the main app) ===== */
+  :root { --radius: 7px; --shadow-sm: 0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.05); --rail: #D8DBE0; }
+  .panel, .flow { border-radius: var(--radius); border-color: var(--rule-2); box-shadow: var(--shadow-sm); }
+  .panel-hd { border-top-left-radius: var(--radius); border-top-right-radius: var(--radius); }
+  .picker select, .composer, .btn, .cite, .flow .node, .resolved { border-radius: 5px; }
+  .bstep, .tstep { border-left-color: var(--rail); padding-top: 10px; padding-bottom: 10px; }
+  .bmark, .tmark { border-radius: 50%; width: 11px; height: 11px; }
+  .buyer-q { border-radius: var(--radius); }
+  .agent-note { border-radius: 0 var(--radius) var(--radius) 0; }
+  .composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="devx-mark"><span class="dot"></span>Ayala Land</div>
+    <div class="brand-right"><a href="/">Workspace</a><a href="/buyer">Buyer &amp; Residential</a></div>
+  </div>
+
+  <div class="page">
+    <div class="page-head">
+      <div>
+        <h1>One front door. Two companies, invisible.</h1>
+        <p class="sub">A buyer asks Ayala Land where their title is — they never see Amicasa. The same Title-Status agent answers on both sides: the buyer in their portal, and the Amicasa CSD desk internally, resolved at level 1.</p>
+      </div>
+      <div class="picker">
+        <label>Buyer</label>
+        <select id="buyer-select"></select>
+      </div>
+    </div>
+
+    <div class="flow">
+      <span class="node">Buyer</span><span class="arr">&rarr;</span>
+      <span class="node">Ayala Land front door</span><span class="arr">&rarr;</span>
+      <span class="node agent">Title-Status agent</span><span class="arr">&rarr;</span>
+      <span class="node dashed">Amicasa · docs, taxes &amp; titling</span><span class="arr">&rarr;</span>
+      <span class="node dashed">BIR · Registry of Deeds</span>
+      <span class="legend">Dashed = invisible to the buyer</span>
+    </div>
+
+    <div class="split">
+      <!-- LEFT: buyer portal -->
+      <div class="panel">
+        <div class="panel-hd"><span>Access Ayala Land · buyer portal</span><span class="who" id="buyer-hd">—</span></div>
+        <div class="panel-body" id="buyer-panel">Loading…</div>
+      </div>
+      <!-- RIGHT: CSD internal console -->
+      <div class="panel">
+        <div class="panel-hd"><span>Customer Service Desk · internal</span><span class="who">E. Villanueva · Amicasa CSD L1</span></div>
+        <div class="panel-body" id="csd-panel">Loading…</div>
+      </div>
+    </div>
+
+    <div class="note">Synthetic demo data · fictional buyers and figures. The buyer never sees the right-hand trace — one Ayala Land front door, group companies underneath.</div>
+  </div>
+
+<script>
+let sessionId = null;
+let CURRENT = null;
+
+function esc(s){ const d=document.createElement('div'); d.textContent=s??''; return d.innerHTML; }
+function fmt(text){
+  return esc(text)
+    .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
+    .replace(/\[([A-Z]{3}-\d{4}-\d{4})\]/g, m=>`<span class="cite">${m}</span>`);
+}
+
+/* ---- populate buyer selector ---- */
+fetch('/api/csd/buyers').then(r=>r.json()).then(d => {
+  const sel = document.getElementById('buyer-select');
+  sel.innerHTML = d.buyers.map(b => `<option value="${b.contract_id}">${esc(b.buyer)} — ${esc(b.project||'')}</option>`).join('');
+  // Default to a late-stage file so the split-screen shows a rich trace.
+  const preferred = d.buyers.find(b => b.title_bucket === 'in_progress') || d.buyers[0];
+  sel.value = preferred.contract_id;
+  sel.addEventListener('change', () => loadBuyer(sel.value));
+  loadBuyer(sel.value);
+});
+
+function loadBuyer(id){
+  sessionId = null;
+  fetch(`/api/buyer/${id}`).then(r=>r.json()).then(render);
+}
+
+function render(d){
+  CURRENT = d;
+  const p = d.pipeline;
+  document.getElementById('buyer-hd').textContent = `${firstName(d.buyer)} · ${shortUnit(d.unit)}`;
+
+  /* ----- LEFT: buyer portal ----- */
+  const q = `Hi — where does my title stand? ${d.total_contract_price ? 'I bought' : ''} Unit ${shortUnit(d.unit)}, ${esc(d.project||'')}.`;
+  const bsteps = p.buyer_steps.map(s => `
+    <div class="bstep ${s.state}">
+      <div class="bmark"></div>
+      <div><div class="blabel">${esc(s.label)}</div>${s.state==='current'?`<div class="bnote">${esc(p.agent_note)}</div>`:''}</div>
+    </div>`).join('');
+  const grounded = `<div class="grounded-row"><span class="lbl">Grounded in ${p.grounded.length} records</span>` +
+    p.grounded.map((g,i)=>`<span class="cite"><span class="n">${String(i+1).padStart(2,'0')}</span>${esc(g)}</span>`).join('') + `</div>`;
+  document.getElementById('buyer-panel').innerHTML = `
+    <div class="buyer-q">${esc(q)}</div>
+    <div class="buyer-a-lead">Here's exactly where your title stands, ${firstName(d.buyer)}:</div>
+    ${bsteps}
+    ${grounded}
+    <div class="composer">
+      <input id="buyer-input" placeholder="Ask about your title, turnover, or payments…" autocomplete="off" />
+      <button id="buyer-send">Ask</button>
+    </div>
+    <div class="typing" id="buyer-typing"></div>
+    <div class="chat-extra" id="buyer-chat-extra"></div>`;
+  document.getElementById('buyer-send').addEventListener('click', ()=>askBuyer());
+  document.getElementById('buyer-input').addEventListener('keydown', e=>{ if(e.key==='Enter') askBuyer(); });
+
+  /* ----- RIGHT: CSD internal ----- */
+  const trace = p.internal_steps.map(s => `
+    <div class="tstep ${s.state}">
+      <div class="tmark"></div>
+      <div>
+        <div class="tl">${esc(s.label)}<span class="sys">${esc(s.system)}</span></div>
+        ${s.date?`<div class="tdate">${esc(s.date)}</div>`:''}
+      </div>
+    </div>`).join('');
+  document.getElementById('csd-panel').innerHTML = `
+    <div class="kv"><div class="k">Buyer</div><div class="v">${esc(d.buyer)}</div></div>
+    <div class="kv"><div class="k">Contract</div><div class="v" style="font-family:var(--f-mono); font-size:12px;">${esc(d.contract_id)} · Contract to Sell</div></div>
+    <div class="kv"><div class="k">Unit</div><div class="v">${esc(d.unit||'—')} · ${esc(d.project||'')}</div></div>
+    <div class="kv"><div class="k">Account</div><div class="v">${esc(d.amortization_status||'—')}${d.next_payment_due?` · next due ${d.next_payment_due}`:''}</div></div>
+    <div class="kv" style="border-bottom:0;"><div class="k">Title / TCT</div><div class="v" style="font-family:var(--f-mono); font-size:12px;">${esc(d.tct_number||'—')}</div></div>
+
+    <div class="trace-hd">Title pipeline — full trace</div>
+    ${trace}
+
+    <div class="agent-note"><b>Agent note.</b> ${esc(p.agent_note)}</div>
+    <div class="actions">
+      <button class="btn primary" id="send-status-btn">Send status email to buyer · draft</button>
+      <button class="btn ghost">Set follow-up · 22 Aug</button>
+      <button class="btn ghost">Open Amicasa record</button>
+    </div>
+    <div id="status-route"></div>
+    ${p.resolved?`<div class="resolved"><span class="dot"></span>Resolved at level 1 · no escalation</div>`:''}`;
+  document.getElementById('send-status-btn').addEventListener('click', sendStatusEmail);
+}
+
+function firstName(name){ const t=(name||'').split(/\s+/); return t.length>1 ? `${t[0].startsWith('Ms')||t[0].startsWith('Mr')?'':'Ms/Mr '}${t[t.length-1]}`.trim() : (name||'the buyer'); }
+function shortUnit(u){ if(!u) return 'your unit'; return u.split(',')[0]; }
+
+/* ---- buyer scoped chat (live agent, persona=buyer) ---- */
+async function askBuyer(){
+  const inp = document.getElementById('buyer-input');
+  const text = inp.value.trim(); if(!text) return;
+  inp.value=''; document.getElementById('buyer-send').disabled=true;
+  document.getElementById('buyer-typing').textContent='Checking your account…';
+  const extra = document.getElementById('buyer-chat-extra');
+  try{
+    const res = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({persona:'buyer', session_id: sessionId, message: text, contract_id: CURRENT.contract_id})}).then(r=>r.json());
+    sessionId = res.session_id;
+    const div=document.createElement('div'); div.className='qa';
+    div.innerHTML = `<div class="q">${esc(text)}</div><div class="a">${fmt(res.answer)}</div>`;
+    extra.appendChild(div);
+  }catch(e){
+    const div=document.createElement('div'); div.className='qa';
+    div.innerHTML = `<div class="a">⚠️ Could not reach the agent server.</div>`; extra.appendChild(div);
+  }finally{
+    document.getElementById('buyer-typing').textContent='';
+    document.getElementById('buyer-send').disabled=false;
+  }
+}
+
+/* ---- "Send status email · draft" routes into the Review queue (human-in-the-loop) ---- */
+async function sendStatusEmail(){
+  const d = CURRENT, p = d.pipeline;
+  const box = document.getElementById('status-route');
+  box.innerHTML = `<div class="typing">Drafting &amp; routing to Legal for review…</div>`;
+  const draft = `**To:** ${firstName(d.buyer)} (buyer, ${d.contract_id})\n`
+    + `**Subject:** Title transfer status — ${shortUnit(d.unit)}, ${d.project||''}\n\n`
+    + `Dear ${firstName(d.buyer)},\n\nHere is the current status of your title transfer. ${p.agent_note}\n\n`
+    + `We will proactively update you at each milestone. Thank you for your patience.\n\nAmicasa Customer Service, on behalf of ${d.project||'Ayala Land'}.`;
+  try{
+    const item = await fetch('/api/review/submit', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({contract_id: d.contract_id, contract_title: `Buyer status · ${shortUnit(d.unit)}`, draft_text: draft, team: 'legal', requested_by: 'Amicasa CSD'})}).then(r=>r.json());
+    box.innerHTML = `<div class="resolved" style="border-color:var(--blue); color:var(--blue);"><span class="dot" style="background:var(--blue);"></span>Draft routed to ${esc(item.team_label)} · pending review</div>
+      <a href="/review" target="_blank" style="font-family:var(--f-mono); font-size:11px; color:var(--accent); margin-left:10px;">Open Review Queue ↗</a>`;
+  }catch(e){ box.innerHTML = `<div class="typing" style="color:var(--warn);">Could not route — is the server running?</div>`; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+{
+  "id": "CON-2022-0301",
+  "type": "Construction Agreement",
+  "title": "MEPF Works Subcontract \u2014 Ayala Triangle Gardens Tower 2",
+  "ayala_entity": "Makati Development Corporation (MDC)",
+  "counterparty": "PowerLine MEP Contractors Inc.",
+  "counterparty_role": "Specialty Subcontractor",
+  "project": "Ayala Triangle Gardens Tower 2",
+  "unit": "Mechanical, electrical, plumbing & fire-protection works",
+  "effective_date": "2024-04-23",
+  "expiry_date": "2026-06-22",
+  "total_contract_price": "PHP 210,000,000.00",
+  "payment_terms": "Progress billing, less 10% retention.",
+  "renewal_terms": "Not applicable.",
+  "notice_deadline": null,
+  "sla": "Completion achieved; now within defects-liability period.",
+  "sla_status": "In defects-liability period until next year.",
+  "governing_law": "Republic of the Philippines; CIAC arbitration.",
+  "key_clauses": [
+    [
+      "Retention Release",
+      "Final 5% retention released after the 12-month defects-liability period ending 2027-01."
+    ],
+    [
+      "Warranty",
+      "Equipment warranties assigned to Ayala Land upon turnover."
+    ]
+  ],
+  "risk_flags": [
+    "Retention release pending defects-liability expiry"
+  ],
+  "_generated_from": "data/generate_contracts.py",
+  "_demo_today": "2026-07-22",
+  "key_clause_pages": [
+    4,
+    5
+  ]
+}

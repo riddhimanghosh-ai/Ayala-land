@@ -1,0 +1,348 @@
+"""
+FastAPI server that fronts the Ayala Land Contract & Legal Agent for the 3
+persona UIs. Deployable to Vercel (or any Python host) — this app is
+deliberately ADK-free.
+
+The Router + 5 sub-agents already run as a managed Vertex AI Agent Engine
+deployment (see apps/agent/scripts/deploy_agent_engine.py). Rather than
+re-running the ADK Runner in-process — which would require bundling the full
+google-adk dependency tree into every serverless invocation — this server
+calls that deployed agent REMOTELY for chat, and hits the pure-Python tools
+directly (no LLM, no ADK) for the Portfolio/Alerts/Ingestion data screens.
+
+Run locally:  ./.venv/bin/uvicorn apps.web.server.app:app --reload --port 8000
+Then open:    http://localhost:8000/legal  /csd  /buyer
+"""
+
+import sys
+import uuid
+from pathlib import Path
+
+# Make the repo-root `contract_agent` package importable regardless of where
+# this process is launched from (local dev, Vercel, etc). Only its `tools`
+# and `config` submodules are used here — never `contract_agent.agent`, so
+# google-adk is never imported by this app.
+REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
+
+from contract_agent import config
+from contract_agent.tools.alert_feed import get_alert_feed
+from contract_agent.tools.clauses import assess_risk, get_clauses
+from contract_agent.tools.contract_store import get_contract
+from contract_agent.tools.docai import parse_with_document_ai
+from contract_agent.tools.extraction import extract_contract
+from contract_agent.tools.obligations import get_obligations
+from contract_agent.tools.playbook import playbook_review
+from contract_agent.tools.portfolio import TEAMS, portfolio_stats
+from contract_agent.tools.review_queue import (
+    list_queue, resolve_item, seed_demo_queue, submit_for_review, update_draft,
+)
+from contract_agent.tools.titles import all_buyer_contracts, buyer_full_detail
+
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontends"
+
+app = FastAPI(title="Ayala Land Contract & Legal Agent")
+seed_demo_queue()
+
+# Persona framing prepended to the user's message. This is how the same agent
+# graph serves three different consoles with appropriately scoped behavior.
+PERSONA_CONTEXT = {
+    "legal": (
+        "[Console: Legal team. Full access to all contracts. The user is a "
+        "lawyer reviewing clauses, risk, obligations, and renewals.]"
+    ),
+    "csd": (
+        "[Console: Amicasa Customer Service (CSD). The user is a support agent "
+        "assisting buyers with title-transfer, turnover, and payment status. "
+        "Look buyers up by name or contract number.]"
+    ),
+    "buyer": (
+        "[Console: Buyer self-service portal. The user is the buyer on contract "
+        "{contract_id}. ONLY discuss that contract; do not reveal others. Answer "
+        "warmly and simply about their title, turnover, and payment status.]"
+    ),
+}
+
+
+class ChatRequest(BaseModel):
+    persona: str = "legal"
+    session_id: str | None = None
+    message: str
+    contract_id: str | None = None  # for the buyer portal
+
+
+class ChatResponse(BaseModel):
+    session_id: str
+    answer: str
+    trace: list[dict]
+    agents_used: list[str]
+
+
+# ---- Remote Agent Engine client (lazy singleton) ----
+
+_agent_engine = None
+
+
+def _get_agent_engine():
+    """Connect to the already-deployed Agent Engine resource, once per process."""
+    global _agent_engine
+    if _agent_engine is None:
+        if not config.AGENT_ENGINE_RESOURCE_NAME:
+            raise RuntimeError(
+                "AGENT_ENGINE_RESOURCE_NAME is not set. Deploy the agent first "
+                "with apps/agent/scripts/deploy_agent_engine.py, then set that "
+                "resource name in .env / your host's environment variables."
+            )
+        import vertexai
+        from vertexai import agent_engines
+
+        from contract_agent.gcp_auth import get_credentials
+
+        vertexai.init(
+            project=config.GOOGLE_CLOUD_PROJECT,
+            location=config.GOOGLE_CLOUD_LOCATION,
+            credentials=get_credentials(),
+        )
+        _agent_engine = agent_engines.get(config.AGENT_ENGINE_RESOURCE_NAME)
+    return _agent_engine
+
+
+def _run_chat_sync(user_id: str, session_id: str | None, text: str) -> ChatResponse:
+    """Blocking call to the remote agent — run off the event loop via threadpool."""
+    engine = _get_agent_engine()
+
+    if session_id:
+        remote_session_id = session_id
+    else:
+        remote_session_id = engine.create_session(user_id=user_id)["id"]
+
+    answer_parts: list[str] = []
+    trace: list[dict] = []
+    agents_used: list[str] = []
+
+    for event in engine.stream_query(user_id=user_id, session_id=remote_session_id, message=text):
+        author = event.get("author")
+        if author and author not in agents_used and author != "user":
+            agents_used.append(author)
+
+        for part in event.get("content", {}).get("parts", []):
+            if "function_call" in part:
+                fc = part["function_call"]
+                trace.append({
+                    "type": "tool_call", "agent": author,
+                    "tool": fc.get("name"), "args": fc.get("args") or {},
+                })
+            elif "function_response" in part:
+                fr = part["function_response"]
+                trace.append({"type": "tool_result", "agent": author, "tool": fr.get("name")})
+            elif part.get("text"):
+                answer_parts.append(part["text"])
+
+    return ChatResponse(
+        session_id=remote_session_id,
+        answer="".join(answer_parts).strip() or "(no response)",
+        trace=trace,
+        agents_used=agents_used,
+    )
+
+
+@app.post("/api/chat", response_model=ChatResponse)
+async def chat(req: ChatRequest):
+    user_id = f"{req.persona}_user"
+    framing = PERSONA_CONTEXT.get(req.persona, "")
+    if req.persona == "buyer":
+        framing = framing.format(contract_id=req.contract_id or "UNKNOWN")
+    text = f"{framing}\n\n{req.message}" if framing else req.message
+
+    try:
+        return await run_in_threadpool(_run_chat_sync, user_id, req.session_id, text)
+    except Exception as e:
+        return ChatResponse(
+            session_id=req.session_id or f"s_{uuid.uuid4().hex[:12]}",
+            answer=f"⚠️ Could not reach the agent: {e}",
+            trace=[], agents_used=[],
+        )
+
+
+# ---- Console data endpoints (real contract data, no LLM required) ----
+
+@app.get("/api/portfolio")
+def api_portfolio():
+    return portfolio_stats()
+
+
+@app.get("/api/alerts")
+def api_alerts():
+    return {"as_of": config.DEMO_TODAY, "alerts": get_alert_feed()}
+
+
+@app.get("/api/obligations")
+def api_obligations():
+    """Portfolio-wide roll-up of every tracked obligation and playbook deviation
+    across all contracts — the 'what's slipping anywhere' command-center view."""
+    from collections import Counter
+
+    from contract_agent.tools.contract_store import all_contracts
+
+    obligations: list[dict] = []
+    deviations: list[dict] = []
+    for c in all_contracts():
+        cid = c["id"]
+        for o in get_obligations(cid).get("obligations", []):
+            obligations.append({**o, "contract_id": cid, "contract_title": c["title"],
+                                "contract_type": c["type"]})
+        for chk in playbook_review(cid).get("checks", []):
+            if chk["verdict"] == "deviation":
+                deviations.append({**chk, "contract_id": cid, "contract_title": c["title"]})
+
+    order = {"overdue": 0, "due-soon": 1, "pending": 2, "upcoming": 3, "met": 4}
+    obligations.sort(key=lambda o: order.get(o["status"], 5))
+    deviations.sort(key=lambda d: 0 if d.get("severity") == "high" else 1)
+    return {
+        "obligations": obligations,
+        "deviations": deviations,
+        "counts": dict(Counter(o["status"] for o in obligations)),
+    }
+
+
+@app.get("/api/ingestion/{contract_id}")
+def api_ingestion(contract_id: str, live_docai: bool = False):
+    c = get_contract(contract_id)
+    if not c:
+        return {"error": f"No contract found with id '{contract_id}'."}
+    extracted = extract_contract(contract_id)
+    clauses = get_clauses(contract_id)
+    risk = assess_risk(contract_id)
+    docai = parse_with_document_ai(contract_id) if live_docai else None
+    return {
+        "id": c["id"],
+        "title": c["title"],
+        "clauses": clauses.get("clauses", []),
+        "extracted": extracted,
+        "risk": risk.get("risks", []),
+        "obligations": get_obligations(contract_id),
+        "playbook": playbook_review(contract_id),
+        "docai": docai,
+    }
+
+
+@app.get("/api/documents/{contract_id}")
+def api_document(contract_id: str):
+    path = config.CONTRACTS_PDF_DIR / f"{contract_id}.pdf"
+    if not path.exists():
+        return {"error": f"No document found for '{contract_id}'."}
+    # Explicit `inline` disposition — FileResponse's `filename=` kwarg defaults
+    # to `attachment`, which forces a download instead of rendering in the
+    # <iframe> viewer.
+    return FileResponse(
+        path, media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{contract_id}.pdf"'},
+    )
+
+
+@app.get("/api/meta")
+def api_meta():
+    return {
+        "model": config.GEMINI_MODEL,
+        "project": config.GOOGLE_CLOUD_PROJECT,
+        "location": config.GOOGLE_CLOUD_LOCATION,
+        "demo_today": config.DEMO_TODAY,
+        "docai_configured": bool(config.DOCAI_PROCESSOR_ID),
+        "vertex_search_configured": bool(config.VERTEX_SEARCH_ENGINE_ID),
+        "agent_engine_configured": bool(config.AGENT_ENGINE_RESOURCE_NAME),
+    }
+
+
+@app.get("/api/csd/buyers")
+def api_csd_buyers():
+    return all_buyer_contracts()
+
+
+@app.get("/api/buyer/{contract_id}")
+def api_buyer_detail(contract_id: str):
+    return buyer_full_detail(contract_id)
+
+
+# ---- Review / approval queue ----
+
+class ReviewSubmitRequest(BaseModel):
+    contract_id: str
+    contract_title: str
+    draft_text: str
+    team: str
+    requested_by: str = "Amicasa / Post-Sales"
+
+
+class ReviewActionRequest(BaseModel):
+    action: str  # "approve_send" | "request_edits"
+
+
+class ReviewEditRequest(BaseModel):
+    draft_text: str
+
+
+@app.post("/api/review/submit")
+def api_review_submit(req: ReviewSubmitRequest):
+    return submit_for_review(
+        req.contract_id, req.contract_title, req.draft_text, req.team, req.requested_by
+    )
+
+
+@app.get("/api/review/queue")
+def api_review_queue(team: str | None = None):
+    return {"teams": TEAMS, "items": list_queue(team)}
+
+
+@app.post("/api/review/{item_id}/action")
+def api_review_action(item_id: str, req: ReviewActionRequest):
+    return resolve_item(item_id, req.action)
+
+
+@app.post("/api/review/{item_id}/edit")
+def api_review_edit(item_id: str, req: ReviewEditRequest):
+    return update_draft(item_id, req.draft_text)
+
+
+@app.post("/api/demo/reset")
+def api_demo_reset():
+    """Restore the review queue to its pristine seeded state — used by the
+    'Reset demo' control so each walkthrough starts fresh with the original
+    pending items, without restarting the server."""
+    seed_demo_queue(force=True)
+    return {"ok": True, "items": len(list_queue())}
+
+
+# ---- Serve the frontends ----
+# The internal workspace merges the former Legal / CSD / Review consoles into
+# one app (console.html). /legal, /csd, /review all resolve to it and deep-link
+# to the right module via the URL hash. The Buyer portal stays a separate,
+# scoped surface (external persona — must never see other buyers' data).
+@app.get("/")
+def index():
+    return FileResponse(FRONTEND_DIR / "console.html")
+
+
+@app.get("/legal")
+def legal():
+    return FileResponse(FRONTEND_DIR / "console.html")
+
+
+@app.get("/csd")
+def csd():
+    return FileResponse(FRONTEND_DIR / "console.html")
+
+
+@app.get("/review")
+def review():
+    return FileResponse(FRONTEND_DIR / "console.html")
+
+
+@app.get("/buyer")
+def buyer():
+    return FileResponse(FRONTEND_DIR / "buyer.html")

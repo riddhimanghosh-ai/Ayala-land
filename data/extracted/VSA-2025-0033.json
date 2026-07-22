@@ -1,0 +1,41 @@
+{
+  "id": "VSA-2025-0033",
+  "type": "Vendor Service Agreement",
+  "title": "IT Managed Services & Cloud Support Agreement",
+  "ayala_entity": "Ayala Land, Inc. \u2014 Corporate Technology",
+  "counterparty": "Northgate Digital Solutions Inc.",
+  "counterparty_role": "Service Provider",
+  "project": "Enterprise-wide",
+  "unit": null,
+  "effective_date": "2026-02-22",
+  "expiry_date": "2028-02-22",
+  "total_contract_price": "PHP 18,900,000.00 per annum",
+  "payment_terms": "Quarterly in advance.",
+  "renewal_terms": "Auto-renews for 1 year unless 90 days' written notice.",
+  "notice_deadline": "2027-11-24",
+  "sla": "99.9% uptime for tier-1 systems; P1 incident response within 30 minutes.",
+  "sla_status": "Compliant.",
+  "governing_law": "Republic of the Philippines.",
+  "key_clauses": [
+    [
+      "Uptime SLA",
+      "Service credits of 5% of quarterly fee per 0.1% below 99.9% uptime."
+    ],
+    [
+      "Data Residency",
+      "All production data hosted within Philippine or approved regional data centers."
+    ],
+    [
+      "Termination for Convenience",
+      "Ayala Land may terminate with 60 days' notice and pro-rated fees."
+    ]
+  ],
+  "risk_flags": [],
+  "_generated_from": "data/generate_contracts.py",
+  "_demo_today": "2026-07-22",
+  "key_clause_pages": [
+    4,
+    5,
+    6
+  ]
+}

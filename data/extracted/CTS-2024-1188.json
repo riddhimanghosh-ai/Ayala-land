@@ -1,0 +1,42 @@
+{
+  "id": "CTS-2024-1188",
+  "type": "Contract to Sell",
+  "title": "Contract to Sell \u2014 Amaia Scapes Cavite, Lot 14 Blk 7",
+  "ayala_entity": "Amaia Land Corporation",
+  "counterparty": "Roberto and Cristina L. Aquino",
+  "counterparty_role": "Buyer",
+  "project": "Amaia Scapes Cavite",
+  "unit": "Lot 14, Block 7, 88 sqm house-and-lot",
+  "effective_date": "2025-06-07",
+  "expiry_date": null,
+  "total_contract_price": "PHP 3,120,000.00",
+  "payment_terms": "10% down payment over 12 months, 90% via Pag-IBIG housing loan.",
+  "amortization_monthly": "PHP 18,750.00",
+  "amortization_status": "In arrears \u2014 2 installments overdue",
+  "next_payment_due": "2026-06-14",
+  "turnover_status": "Not yet turned over \u2014 target Q4 2026",
+  "title_status": "Mother title; individual TCT not yet issued",
+  "tct_number": "Pending subdivision (mother title TCT No. 057-2019007731)",
+  "title_transfer_stage": "Awaiting full payment before title processing",
+  "governing_law": "Republic of the Philippines; Maceda Law (RA 6552) applies",
+  "key_clauses": [
+    [
+      "Default & Grace Period",
+      "Failure to pay two (2) successive monthly installments places the account in default subject to a 60-day grace period notice."
+    ],
+    [
+      "Pag-IBIG Take-out",
+      "Buyer shall complete Pag-IBIG loan documentation no later than 90 days prior to turnover."
+    ]
+  ],
+  "risk_flags": [
+    "Buyer in arrears (2 installments)",
+    "Loan take-out documents outstanding"
+  ],
+  "_generated_from": "data/generate_contracts.py",
+  "_demo_today": "2026-07-22",
+  "key_clause_pages": [
+    4,
+    5
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "id": "LSE-2022-0777",
+  "type": "Lease Agreement",
+  "title": "Anchor Tenant Lease \u2014 Ayala Malls Feliz, Cinema Complex",
+  "ayala_entity": "Ayala Malls (Ayala Land, Inc.)",
+  "counterparty": "StarView Cinemas Corporation",
+  "counterparty_role": "Anchor Tenant",
+  "project": "Ayala Malls Feliz",
+  "unit": "Level 4, Cinema Complex, 3,200 sqm",
+  "effective_date": "2022-09-21",
+  "expiry_date": "2026-08-11",
+  "total_contract_price": "PHP 19,200,000.00 per annum base rent",
+  "payment_terms": "Base rent plus 10% of ticket revenue.",
+  "renewal_terms": "Auto-renews for 5 years unless 180 days' written notice.",
+  "notice_deadline": "2026-02-12",
+  "sla": null,
+  "sla_status": null,
+  "governing_law": "Republic of the Philippines.",
+  "key_clauses": [
+    [
+      "Long-Term Auto-Renewal",
+      "Lease auto-renews for a further five (5) years absent 180 days' notice."
+    ],
+    [
+      "Revenue Share",
+      "Landlord receives 10% of gross ticket revenue in addition to base rent."
+    ],
+    [
+      "Fit-Out",
+      "Tenant funds fit-out; improvements accrue to landlord at lease end."
+    ]
+  ],
+  "risk_flags": [
+    "180-day non-renewal window PASSED \u2014 5-year auto-renewal about to trigger",
+    "Expires in 20 days \u2014 decision effectively locked in"
+  ],
+  "_generated_from": "data/generate_contracts.py",
+  "_demo_today": "2026-07-22",
+  "key_clause_pages": [
+    4,
+    5,
+    6
+  ]
+}

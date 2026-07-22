@@ -1,0 +1,39 @@
+{
+  "id": "CTS-2022-0902",
+  "type": "Contract to Sell",
+  "title": "Contract to Sell \u2014 Alveo Park Triangle Residences, Unit 34-A",
+  "ayala_entity": "Alveo Land Corporation",
+  "counterparty": "Chan Wei Ming",
+  "counterparty_role": "Buyer",
+  "project": "Park Triangle Residences (BGC)",
+  "unit": "Tower 1, Unit 34-A, 121 sqm",
+  "effective_date": "2022-12-30",
+  "expiry_date": null,
+  "total_contract_price": "PHP 28,400,000.00",
+  "payment_terms": "30% down payment over 30 months, 70% balance upon turnover.",
+  "amortization_monthly": "PHP 284,000.00",
+  "amortization_status": "Fully paid",
+  "next_payment_due": null,
+  "turnover_status": "Turned over 2025-08-01",
+  "title_status": "TCT issued and released to buyer",
+  "tct_number": "TCT No. 148-2025011002",
+  "title_transfer_stage": "Complete",
+  "governing_law": "Republic of the Philippines",
+  "key_clauses": [
+    [
+      "Foreign Ownership",
+      "Buyer acknowledges compliance with the 40% foreign-ownership cap on the condominium project per RA 4726."
+    ],
+    [
+      "Title Release",
+      "Original Owner's Duplicate Certificate of Title to be released upon full payment and clearance of dues."
+    ]
+  ],
+  "risk_flags": [],
+  "_generated_from": "data/generate_contracts.py",
+  "_demo_today": "2026-07-22",
+  "key_clause_pages": [
+    4,
+    5
+  ]
+}
