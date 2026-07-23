@@ -13,3 +13,4 @@ data/search_manifest.jsonl
 *service-account*.json
 .secrets/
 credentials.json
+.vercel

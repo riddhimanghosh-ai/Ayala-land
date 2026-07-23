@@ -1,0 +1,13 @@
+.venv/
+.git/
+.claude/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+.secrets/
+*-key.json
+*serviceaccount*.json
+*service-account*.json
+node_modules/

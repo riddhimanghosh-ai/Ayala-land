@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Ayala Land — Contract & Legal Agent on Gemini Enterprise</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
   :root {
     --ink:         #0A0A0A;
@@ -220,7 +221,41 @@
   .pdf-viewer-bar .fname { font-family: var(--f-mono); font-size: 11.5px; color: var(--ink-2); }
   .pdf-viewer-bar a { font-family: var(--f-mono); font-size: 11px; color: var(--accent); text-decoration: none; }
   .pdf-viewer-bar a:hover { text-decoration: underline; }
+  /* Searchable combobox (contract picker) */
+  .combo { position: relative; width: 460px; max-width: 60vw; }
+  .combo #ingestion-search { width: 100%; padding: 8px 28px 8px 10px; border: 1px solid var(--rule); font-size: 12.5px; }
+  .combo-caret { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 11px; pointer-events: none; }
+  .combo-panel { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; max-height: 320px; overflow-y: auto; background: var(--paper); border: 1px solid var(--ink); box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+  .combo-item { display: block; padding: 9px 12px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; border-bottom: 1px solid var(--rule-2); }
+  .combo-item:last-child { border-bottom: 0; }
+  .combo-item:hover, .combo-item.active { background: var(--accent-soft); }
+  .combo-item .ci-id { font-family: var(--f-mono); font-size: 11.5px; color: var(--ink); }
+  .combo-item .ci-meta { color: var(--muted); font-size: 11.5px; margin-left: 4px; }
+  .combo-item.on { background: var(--ink); } .combo-item.on .ci-id, .combo-item.on .ci-meta { color: var(--paper); }
+  .combo-types { display: flex; flex-wrap: wrap; gap: 6px; padding: 9px 10px; border-bottom: 1px solid var(--rule); position: sticky; top: 0; background: var(--paper); z-index: 1; }
+  .combo-type { padding: 4px 9px; border: 1px solid var(--rule); background: var(--paper); font-family: var(--f-display); font-size: 11px; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+  .combo-type:hover { border-color: var(--ink); }
+  .combo-type.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .combo-empty { padding: 14px 12px; color: var(--muted); font-size: 12.5px; }
+  .pdf-nav { display: flex; align-items: center; gap: 8px; }
+  .pdf-nav-btn { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); font-size: 16px; line-height: 1; cursor: pointer; border-radius: 4px; }
+  .pdf-nav-btn:hover:not(:disabled) { border-color: var(--ink); background: var(--accent-soft); }
+  .pdf-nav-btn:disabled { color: var(--muted-2); cursor: default; opacity: .5; }
+  .pdf-pageind { display: inline-flex; align-items: center; gap: 5px; font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); }
+  #pdf-page-input { width: 34px; text-align: center; padding: 3px 4px; border: 1px solid var(--rule); font-family: var(--f-mono); font-size: 11.5px; color: var(--ink); background: var(--paper); }
+  .pdf-pageind .sep { color: var(--muted-2); }
   .pdf-viewer-wrap iframe { flex: 1; border: 0; width: 100%; }
+  /* PDF.js rendered viewer (canvas + selectable/highlightable text layer) */
+  .pdf-scroll { flex: 1; overflow: auto; background: #4a4d52; padding: 16px 0; position: relative; }
+  .pdf-page-holder { position: relative; margin: 0 auto; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.4); width: max-content; }
+  .pdf-page-holder canvas { display: block; }
+  .pdf-textlayer { position: absolute; inset: 0; overflow: hidden; line-height: 1; opacity: 1; }
+  .pdf-textlayer span { position: absolute; white-space: pre; color: transparent; transform-origin: 0 0; cursor: text; }
+  .pdf-textlayer span.pdf-hl { background: rgba(255, 208, 0, .42); color: transparent; border-radius: 2px; box-shadow: 0 0 0 1px rgba(214, 158, 0, .5); }
+  .pdf-textlayer span.pdf-hl-head { background: rgba(255, 196, 0, .60); }
+  .pdf-loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); color: #e8e8e8; font-family: var(--f-mono); font-size: 12.5px; letter-spacing: .04em; }
+  .pdf-scroll.ready .pdf-loading { display: none; }
+  #pdf-fallback-frame { flex: 1; border: 0; width: 100%; }
   .clause-row { cursor: pointer; padding: 10px 0; border-bottom: 1px solid var(--rule-2); transition: background 120ms; }
   .clause-row:hover { background: var(--paper-2); }
   .clause-row .jump { font-family: var(--f-mono); font-size: 10px; color: var(--accent); letter-spacing: .04em; margin-top: 4px; display: inline-block; }
@@ -295,6 +330,8 @@
   .btn.small { padding: 6px 12px; font-size: 11.5px; }
   .route-row { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .route-note { font-size: 12px; color: var(--muted); font-style: italic; }
+  .route-team-lbl { font-size: 12.5px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+  .route-team-select { font-family: var(--f-display); font-size: 12.5px; padding: 5px 8px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); cursor: pointer; }
   .route-status { font-family: var(--f-mono); font-size: 11.5px; letter-spacing: 0.04em; display: inline-flex; align-items: center; gap: 8px; }
   .route-status.pending { color: var(--ink); }
   .route-status.sent { color: var(--ok, #0a7c53); }
@@ -319,9 +356,27 @@
   .grounded { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule-2); }
   .grounded .label { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
   .cite {
-    display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; background: var(--paper);
-    border: 1px solid var(--rule); color: var(--ink-2); font-family: var(--f-mono); font-size: 10.5px;
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--paper);
+    border: 1px solid var(--rule); color: var(--ink-2); font-family: var(--f-mono); font-size: 13px;
   }
+  .cite[data-cid] { cursor: pointer; color: var(--accent); border-color: var(--accent); background: var(--accent-soft); font-weight: 500; }
+  .cite[data-cid]:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .cite[data-cid]:hover::after { color: #fff; }
+  .cite[data-cid]::after { content: '\2197'; margin-left: 2px; color: var(--accent); }
+  .scope-control-row { position: relative; margin-bottom: 10px; }
+  .scope-picker-panel {
+    position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: 380px; max-width: 90vw;
+    background: var(--paper); border: 1px solid var(--ink); box-shadow: 0 8px 24px rgba(0,0,0,0.12); padding: 12px;
+  }
+  .scope-picker-hd { display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px; margin-bottom: 8px; border-bottom: 1px solid var(--rule); }
+  .scope-check-all { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; }
+  .scope-picker-list { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+  .scope-picker-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 4px; font-size: 12.5px; cursor: pointer; }
+  .scope-picker-row:hover { background: var(--accent-soft); }
+  .scope-picker-row input { margin-top: 2px; }
+  .scope-picker-row .sp-id { font-family: var(--f-mono); font-size: 11px; color: var(--ink); }
+  .scope-picker-row .sp-meta { color: var(--muted); font-size: 11.5px; }
+  .scope-picker-ft { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule); }
   .chat-controls { display: flex; align-items: center; gap: 12px; margin-top: 20px; padding: 4px 4px 4px 16px; border: 1px solid var(--ink); background: var(--paper); }
   .chat-input { flex: 1; padding: 12px 0; border: 0; background: transparent; font: inherit; font-family: var(--f-display); font-size: 14px; outline: none; color: var(--ink); }
   .chat-input::placeholder { color: var(--muted-2); }
@@ -509,6 +564,46 @@
   .obl.overdue .ostatus { color: var(--warn); border-color: var(--warn); }
   .obl.due-soon .ostatus { color: #B7791F; border-color: #B7791F; }
   .obl.pending .ostatus { color: var(--ink-2); border-color: var(--ink); }
+  .obl .obl-days { font-family: var(--f-mono); font-size: 10.5px; color: var(--muted); margin-left: 4px; }
+  .obl .obl-days.late { color: var(--warn); }
+  .obl .obl-days.soon { color: #B7791F; }
+  .section-hd-count { font-family: var(--f-mono); font-size: 11px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+
+  /* Status quick-filter chips */
+  .obl-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .obl-chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; border: 1px solid var(--rule); background: var(--paper); font-family: var(--f-display); font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+  .obl-chip:hover { border-color: var(--ink); }
+  .obl-chip.on { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+  .obl-chip .cdot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .obl-chip .cdot.overdue { background: var(--warn); } .obl-chip .cdot.due-soon { background: #B7791F; }
+  .obl-chip .cdot.pending { background: var(--ink-2); } .obl-chip .cdot.met { background: var(--ok); }
+  .obl-chip .cdot.upcoming { background: var(--muted-2); }
+  .obl-chip .cnt { font-family: var(--f-mono); font-size: 11px; opacity: .75; }
+
+  /* Obligations table (portfolio roll-up) */
+  .obl-table { width: 100%; border-collapse: collapse; border: 1px solid var(--rule); }
+  .obl-table thead th { text-align: left; font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-2); padding: 11px 14px; border-bottom: 1px solid var(--rule); background: var(--paper); }
+  .obl-table tbody tr { border-bottom: 1px solid var(--rule-2); cursor: pointer; }
+  .obl-table tbody tr:last-child { border-bottom: 0; }
+  .obl-table tbody tr:hover { background: var(--accent-soft); }
+  .obl-table td { padding: 12px 14px; vertical-align: top; font-size: 12.5px; color: var(--ink-2); }
+  .obl-table td.status-cell, .obl-table td.due-cell { white-space: nowrap; }
+  .obl-pill { display: inline-flex; align-items: center; gap: 7px; font-family: var(--f-mono); font-size: 10px; letter-spacing: .05em; text-transform: uppercase; padding: 4px 9px; border: 1px solid var(--rule); color: var(--muted); }
+  .obl-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .obl-pill.overdue { color: var(--warn); border-color: var(--warn); }
+  .obl-pill.due-soon { color: #B7791F; border-color: #B7791F; }
+  .obl-pill.pending { color: var(--ink-2); border-color: var(--ink); }
+  .obl-pill.met { color: var(--ok); border-color: var(--ok); }
+  .obl-pill.upcoming { color: var(--muted); border-color: var(--rule); }
+  .obl-tobl { color: var(--ink); font-size: 13px; line-height: 1.4; }
+  .obl-tbasis { font-family: var(--f-mono); font-size: 10px; color: var(--muted); margin-top: 4px; }
+  .obl-tc-id { font-family: var(--f-mono); font-size: 11px; color: var(--accent); }
+  .obl-tc-title { font-size: 11px; color: var(--muted); margin-top: 3px; max-width: 200px; }
+  .obl-due { font-family: var(--f-mono); font-size: 11.5px; color: var(--ink-2); }
+  .obl-empty { padding: 28px 14px; text-align: center; color: var(--muted); font-size: 13px; border: 1px solid var(--rule); border-top: 0; }
+  @media (max-width: 900px) {
+    .obl-table .col-owner, .obl-table .col-contract { display: none; }
+  }
 
   /* ===== Playbook review ===== */
   .pbk { padding: 12px 0; border-bottom: 1px solid var(--rule-2); }
@@ -772,7 +867,13 @@
   </div>
 
   <div class="table-tools" style="margin-bottom: 20px;">
-    <select class="filter-input" id="ingestion-picker" style="width:480px;"></select>
+    <div class="combo" id="ingestion-combo">
+      <input class="filter-input" id="ingestion-search" placeholder="Search contract id, party, or type…" autocomplete="off" />
+      <span class="combo-caret">&#9662;</span>
+      <div class="combo-panel" id="ingestion-panel" style="display:none;"></div>
+      <select id="ingestion-picker" style="display:none;"></select>
+    </div>
+    <button class="btn" id="ask-ai-contract">&#128172; Ask AI about this contract</button>
     <button class="btn primary" id="run-docai">Run live Document AI extraction</button>
   </div>
 
@@ -780,9 +881,24 @@
     <div class="pdf-viewer-wrap">
       <div class="pdf-viewer-bar">
         <span class="fname" id="pdf-viewer-label">—</span>
+        <div class="pdf-nav">
+          <button class="pdf-nav-btn" id="pdf-prev" title="Previous page" aria-label="Previous page">&#8249;</button>
+          <span class="pdf-pageind">
+            <input id="pdf-page-input" type="text" inputmode="numeric" value="1" aria-label="Page number" />
+            <span class="sep">/</span><span id="pdf-page-total">—</span>
+          </span>
+          <button class="pdf-nav-btn" id="pdf-next" title="Next page" aria-label="Next page">&#8250;</button>
+        </div>
         <a id="pdf-viewer-open" href="#" target="_blank">Open in new tab &#8599;</a>
       </div>
-      <iframe id="pdf-viewer-frame" title="Contract source document"></iframe>
+      <div class="pdf-scroll" id="pdf-scroll">
+        <div class="pdf-page-holder" id="pdf-page-holder">
+          <canvas id="pdf-canvas"></canvas>
+          <div class="pdf-textlayer" id="pdf-textlayer"></div>
+        </div>
+        <div class="pdf-loading" id="pdf-loading">Loading document…</div>
+      </div>
+      <iframe id="pdf-fallback-frame" title="Contract source document" style="display:none;"></iframe>
     </div>
     <div class="extract-panel" id="extract-panel"></div>
   </div>
@@ -841,22 +957,30 @@
     <div>
       <div class="ph-eyebrow">Obligations</div>
       <h1>Obligations &amp; deviations</h1>
-      <p class="ph-sub">Every tracked obligation and every playbook deviation across the whole portfolio — what's overdue, due soon, or off-standard, in one place. Click any row to open the contract.</p>
+      <p class="ph-sub">Every tracked obligation and every playbook deviation across the whole portfolio — what's overdue, due soon, or off-standard, in one place. Filter by status, owner, or contract; click any row to open it.</p>
     </div>
-    <div class="powered"><span class="lbl">This screen</span><span class="svc plain">Plain Python · no LLM</span></div>
   </div>
   <div class="stat-row" id="obl-stat-row"></div>
-  <div class="filter-bar" style="margin-bottom:12px;">
-    <div class="filter-field"><label>Status</label>
-      <select id="obl-status"><option value="">All</option><option value="overdue">Overdue</option><option value="due-soon">Due soon</option><option value="pending">In progress</option><option value="upcoming">Upcoming</option><option value="met">Met</option></select>
+  <div class="filter-bar" style="margin-bottom:14px;">
+    <div class="filter-field"><label>Owner</label>
+      <select id="obl-owner"><option value="">All owners</option></select>
     </div>
     <div class="filter-field" style="flex:1; min-width:200px;"><label>Search</label>
       <input class="filter-input" id="obl-search" placeholder="Obligation, owner, or contract…" style="width:100%; padding:7px 9px; border:1px solid var(--rule); font-size:12.5px;" />
     </div>
+    <button class="filter-reset" id="obl-reset">Reset</button>
   </div>
-  <div class="section-hd"><h3 class="h3">Obligations needing attention</h3></div>
+  <div class="obl-chips" id="obl-chips"></div>
   <div id="obl-list"></div>
-  <div class="section-hd"><h3 class="h3">Playbook deviations across the portfolio</h3></div>
+  <div class="section-hd" style="flex-direction:column; align-items:flex-start; gap:4px;">
+    <h3 class="h3">Playbook deviations across the portfolio</h3>
+    <p class="ph-sub" style="margin:0; max-width:820px;">A "playbook" is Ayala Land's standard negotiating position for each clause (e.g. liability capped at 12 months' fees, 90-day renewal notice). A <b>deviation</b> is where a signed contract's actual terms differ from that standard — the clauses worth a second look before they become a problem.</p>
+  </div>
+  <div class="filter-bar" style="margin-bottom:12px;">
+    <div class="filter-field"><label>Severity</label>
+      <select id="dev-severity"><option value="">All deviations</option><option value="high">High severity</option><option value="other">Other</option></select>
+    </div>
+  </div>
   <div id="dev-list"></div>
 </section>
 
@@ -874,6 +998,20 @@
 
   <div class="chat-wrap">
     <div>
+      <div class="scope-control-row">
+        <button class="btn small" id="scope-picker-btn" type="button">Documents: <span id="scope-picker-label">All contracts</span> &#9662;</button>
+        <div class="scope-picker-panel" id="scope-picker-panel" style="display:none;">
+          <div class="scope-picker-hd">
+            <label class="scope-check-all"><input type="checkbox" id="scope-check-all" checked /> All contracts</label>
+            <input class="filter-input" id="scope-picker-search" placeholder="Filter by id, party, type…" />
+          </div>
+          <div id="scope-picker-list" class="scope-picker-list"></div>
+          <div class="scope-picker-ft">
+            <button class="btn small ghost" id="scope-picker-cancel" type="button">Cancel</button>
+            <button class="btn small primary" id="scope-picker-apply" type="button">Apply</button>
+          </div>
+        </div>
+      </div>
       <div id="chat-scope-bar" style="display:none;"></div>
       <div class="chat-panel" id="chat-panel"></div>
       <div class="typing-note" id="chat-typing"></div>
@@ -1122,6 +1260,10 @@ function initialTab() {
   const hash = (location.hash || '').replace('#', '');
   const valid = ['portfolio','ingestion','alerts','chat','buyers','review','adk'];
   const target = valid.includes(hash) ? hash : (byPath[location.pathname] || 'portfolio');
+  // A deep link from another persona app (e.g. a CSD chat citation) can pass
+  // ?contract=ID to jump straight into that contract's Contract Detail tab.
+  const cid = new URLSearchParams(location.search).get('contract');
+  if (cid) { openContract(cid); return; }
   if (target !== 'portfolio') goTab(target);
 }
 
@@ -1152,10 +1294,23 @@ function fmtCite(text) {
     .replace(/\s(\d{1,2}\.)\s+(?=[A-Z*])/g, '\n\n$1 ')
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/^\s*[\*\-]\s+/gm, '&bull;&nbsp; ')
-    .replace(/\[([A-Z]{3}-\d{4}-\d{4})(,\s*[A-Z]{3}-\d{4}-\d{4})*\]/g, m =>
-      `<span class="cite">${m}</span>`);
+    .replace(/\[([A-Z]{3}-\d{4}-\d{4})(,\s*[A-Z]{3}-\d{4}-\d{4})*\]/g, m => {
+      const cid = (m.match(/[A-Z]{3}-\d{4}-\d{4}/) || [''])[0];
+      return `<span class="cite" data-cid="${cid}" title="Open ${cid} in Contract Detail">${m}</span>`;
+    });
   return html;
 }
+// Any [PREFIX-YYYY-NNNN]-shaped id embedded in a string — used to make
+// "Grounded in" chips clickable even when the chip also carries a section
+// ref (e.g. "CTS-2023-0417 §5.2") or is plain text with no id at all.
+function citeTag(s) {
+  const cid = (String(s).match(/[A-Z]{3}-\d{4}-\d{4}/) || [''])[0];
+  return `<span class="cite"${cid ? ` data-cid="${cid}"` : ''}>${esc(s)}</span>`;
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('.cite[data-cid]');
+  if (el && el.dataset.cid) openContract(el.dataset.cid);
+});
 
 /* ================= META ================= */
 let META = {};
@@ -1234,7 +1389,7 @@ function renderContractTable(filter, resetPage = true) {
   document.querySelectorAll('#contract-tbody tr[data-id]').forEach(tr => tr.addEventListener('click', () => {
     ingestionLoaded = true;
     goTab('ingestion');
-    document.getElementById('ingestion-picker').value = tr.dataset.id;
+    syncPickerDisplay(tr.dataset.id);
     loadIngestion(tr.dataset.id, false);
   }));
   document.querySelectorAll('.ask-ai-btn').forEach(btn => btn.addEventListener('click', (e) => {
@@ -1249,15 +1404,72 @@ fetch(`${API}/api/portfolio`).then(r => r.json()).then(renderPortfolio);
 /* ================= SCREEN 02 — INGESTION ================= */
 let currentIngestionId = null;
 
-function populatePicker(contracts) {
+function comboLabel(id) {
+  const c = ALL_CONTRACTS.find(x => x.id === id);
+  return c ? `${c.id} — ${c.party} (${c.type})` : id;
+}
+// Set the picker selection everywhere: the hidden <select> (source of truth for
+// all .value reads) and the visible search input's display text.
+function syncPickerDisplay(id) {
   const sel = document.getElementById('ingestion-picker');
-  sel.innerHTML = contracts.map(c => `<option value="${c.id}">${c.id} — ${esc(c.party)} (${esc(c.type)})</option>`).join('');
+  if (sel) sel.value = id;
+  const search = document.getElementById('ingestion-search');
+  if (search) search.value = comboLabel(id);
+}
+function selectContract(id, load) {
+  syncPickerDisplay(id);
+  document.getElementById('ingestion-panel').style.display = 'none';
+  if (load) loadIngestion(id, false);
+}
+const TYPE_SHORT = { 'Contract to Sell': 'Sell', 'Vendor Service Agreement': 'Vendor', 'Construction Agreement': 'Construction', 'Lease Agreement': 'Lease' };
+let comboType = '';   // '' = all types; else a contract type filter
+function renderComboOptions(query) {
+  const q = (query || '').trim().toLowerCase();
+  const current = document.getElementById('ingestion-picker').value;
+  const types = Array.from(new Set(ALL_CONTRACTS.map(c => c.type)));
+  const rows = ALL_CONTRACTS.filter(c =>
+    (!comboType || c.type === comboType) &&
+    (!q || [c.id, c.party, c.type].some(v => (v || '').toLowerCase().includes(q))));
+  const panel = document.getElementById('ingestion-panel');
+  const typesHtml = `<div class="combo-types">
+    <span class="combo-type ${comboType === '' ? 'on' : ''}" data-type="">All types</span>
+    ${types.map(t => `<span class="combo-type ${comboType === t ? 'on' : ''}" data-type="${esc(t)}">${esc(TYPE_SHORT[t] || t)}</span>`).join('')}
+  </div>`;
+  const listHtml = rows.length ? rows.map(c => `
+    <div class="combo-item ${c.id === current ? 'on' : ''}" data-id="${c.id}">
+      <span class="ci-id">${c.id}</span><span class="ci-meta">${esc(c.party)} · ${esc(c.type)}</span>
+    </div>`).join('') : '<div class="combo-empty">No contracts match.</div>';
+  panel.innerHTML = typesHtml + listHtml;
+  panel.querySelectorAll('.combo-type').forEach(el =>
+    el.addEventListener('mousedown', e => { e.preventDefault(); comboType = el.dataset.type; renderComboOptions(document.getElementById('ingestion-search').value); }));
+  panel.querySelectorAll('.combo-item[data-id]').forEach(el =>
+    el.addEventListener('mousedown', e => { e.preventDefault(); selectContract(el.dataset.id, true); }));
+}
+function populatePicker(contracts) {
+  ALL_CONTRACTS = contracts;
+  const sel = document.getElementById('ingestion-picker');
+  sel.innerHTML = contracts.map(c => `<option value="${c.id}">${esc(comboLabel(c.id))}</option>`).join('');
   const preferred = contracts.find(c => c.id === 'VSA-2024-0071');
-  sel.value = preferred ? preferred.id : contracts[0].id;
+  syncPickerDisplay(preferred ? preferred.id : contracts[0].id);
   // Loading deferred until the Ingestion tab is actually opened — see tab click handler.
 }
-document.getElementById('ingestion-picker').addEventListener('change', e => loadIngestion(e.target.value, false));
+const _comboSearch = document.getElementById('ingestion-search');
+_comboSearch.addEventListener('focus', () => { _comboSearch.value = ''; renderComboOptions(''); document.getElementById('ingestion-panel').style.display = 'block'; });
+_comboSearch.addEventListener('input', e => { renderComboOptions(e.target.value); document.getElementById('ingestion-panel').style.display = 'block'; });
+_comboSearch.addEventListener('blur', () => {
+  // Restore the label if the user typed but didn't pick anything.
+  setTimeout(() => { syncPickerDisplay(document.getElementById('ingestion-picker').value); }, 150);
+});
+document.addEventListener('click', e => {
+  if (!document.getElementById('ingestion-combo').contains(e.target))
+    document.getElementById('ingestion-panel').style.display = 'none';
+});
 document.getElementById('run-docai').addEventListener('click', () => loadIngestion(currentIngestionId, true));
+document.getElementById('ask-ai-contract').addEventListener('click', () => {
+  const id = document.getElementById('ingestion-picker').value;
+  const party = (ALL_CONTRACTS.find(c => c.id === id) || {}).party;
+  if (id) openDocChat(id, party);
+});
 
 function daysBetween(fromISO, toISO) { return Math.round((Date.parse(toISO) - Date.parse(fromISO)) / 86400000); }
 function noticeCountdown(deadline) {
@@ -1304,12 +1516,12 @@ async function loadIngestion(id, liveDocai) {
   const ex = data.extracted;
   document.getElementById('pdf-viewer-label').textContent = `${ex.id}.pdf`;
   document.getElementById('pdf-viewer-open').href = `/api/documents/${ex.id}`;
-  document.getElementById('pdf-viewer-frame').src = `/api/documents/${ex.id}#page=1`;
+  openPdfDocument(ex.id, data.page_count || 0);
 
   const clausesHtml = data.clauses.map((c, i) => `
-    <div class="clause-row" data-page="${c.page || 1}">
+    <div class="clause-row" data-page="${c.page || 1}" data-heading="${esc(c.heading)}" data-clause="${esc(c.text)}">
       <div><b>${i+1}. ${esc(c.heading)}.</b> ${esc(c.text)}</div>
-      <span class="jump">&#128196; view on page ${c.page || '—'} &rarr;</span>
+      <span class="jump">&#128196; highlight in document &rarr;</span>
     </div>`).join('');
 
   const riskHtml = data.risk.length ? data.risk.map(r => `
@@ -1389,14 +1601,162 @@ async function loadIngestion(id, liveDocai) {
     ${docaiHtml}
   `;
 
-  document.querySelectorAll('.clause-row').forEach(row => row.addEventListener('click', () => {
-    // Fragment-only src changes to the same resource don't reliably make
-    // Chrome's built-in PDF viewer re-navigate — force a real reload.
-    const frame = document.getElementById('pdf-viewer-frame');
-    frame.src = 'about:blank';
-    requestAnimationFrame(() => { frame.src = `/api/documents/${ex.id}#page=${row.dataset.page}`; });
-  }));
+  document.querySelectorAll('.clause-row').forEach(row =>
+    row.addEventListener('click', () => gotoPdfPage(parseInt(row.dataset.page, 10) || 1,
+      { heading: row.dataset.heading, text: row.dataset.clause })));
 }
+
+/* ---- PDF.js viewer: render pages to canvas + text layer, highlight clauses ---- */
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+let pdfDocId = null, pdfCurrentPage = 1, pdfTotalPages = 0;
+let pdfDoc = null, pdfRenderToken = 0, pendingHighlight = null, pdfMode = 'canvas';
+
+// Fall back to the browser's native PDF viewer (an <iframe>) if PDF.js is
+// unavailable or a page fails to raster — the document is always viewable,
+// just without the in-line clause highlighting.
+function usePdfFallback(reason) {
+  pdfMode = 'iframe';
+  document.getElementById('pdf-scroll').style.display = 'none';
+  document.getElementById('pdf-fallback-frame').style.display = 'block';
+  gotoPdfPage(pdfCurrentPage);
+}
+
+async function openPdfDocument(id, fallbackTotal) {
+  pdfDocId = id;
+  pdfCurrentPage = 1;
+  pdfMode = 'canvas';
+  pdfTotalPages = fallbackTotal || 0;
+  document.getElementById('pdf-page-total').textContent = pdfTotalPages || '—';
+  document.getElementById('pdf-scroll').style.display = '';
+  document.getElementById('pdf-scroll').classList.remove('ready');
+  document.getElementById('pdf-fallback-frame').style.display = 'none';
+  if (!window.pdfjsLib) { usePdfFallback('pdfjs-missing'); return; }
+  try {
+    pdfDoc = await pdfjsLib.getDocument(`/api/documents/${id}`).promise;
+    pdfTotalPages = pdfDoc.numPages;
+    document.getElementById('pdf-page-total').textContent = pdfTotalPages;
+    await gotoPdfPage(1);
+  } catch (e) {
+    usePdfFallback('load-error');
+  }
+}
+
+async function gotoPdfPage(n, highlightHeading) {
+  if (!pdfDocId) return;
+  n = Math.max(1, pdfTotalPages ? Math.min(n, pdfTotalPages) : n);
+  pdfCurrentPage = n;
+  pendingHighlight = highlightHeading || null;
+  document.getElementById('pdf-page-input').value = n;
+  document.getElementById('pdf-prev').disabled = n <= 1;
+  document.getElementById('pdf-next').disabled = pdfTotalPages ? n >= pdfTotalPages : false;
+
+  if (pdfMode === 'iframe') {   // native viewer: page jump only, no highlight
+    const frame = document.getElementById('pdf-fallback-frame');
+    frame.src = 'about:blank';
+    setTimeout(() => { frame.src = `/api/documents/${pdfDocId}#page=${n}`; }, 0);
+    return;
+  }
+  if (!pdfDoc) return;
+
+  const token = ++pdfRenderToken;           // guard against out-of-order renders
+  const page = await pdfDoc.getPage(n);
+  if (token !== pdfRenderToken) return;
+
+  const holder = document.getElementById('pdf-page-holder');
+  const scroll = document.getElementById('pdf-scroll');
+  const canvas = document.getElementById('pdf-canvas');
+  const textLayer = document.getElementById('pdf-textlayer');
+  // Fit page width to the scroll container (minus padding), then sharpen for DPR.
+  const avail = Math.max(320, scroll.clientWidth - 32);
+  const base = page.getViewport({ scale: 1 });
+  const scale = avail / base.width;
+  const viewport = page.getViewport({ scale });
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(viewport.width * dpr);
+  canvas.height = Math.floor(viewport.height * dpr);
+  canvas.style.width = viewport.width + 'px';
+  canvas.style.height = viewport.height + 'px';
+  holder.style.width = viewport.width + 'px';
+  holder.style.height = viewport.height + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  try {
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    if (token !== pdfRenderToken) return;
+
+    // Text layer — transparent, selectable spans positioned over the canvas.
+    // pdf.js v3 positions spans with calc(var(--scale-factor) * …), so the
+    // variable MUST match the viewport scale or the spans land in the wrong
+    // place (breaking highlight alignment).
+    textLayer.innerHTML = '';
+    textLayer.style.setProperty('--scale-factor', scale);
+    textLayer.style.width = viewport.width + 'px';
+    textLayer.style.height = viewport.height + 'px';
+    const textContent = await page.getTextContent();
+    if (token !== pdfRenderToken) return;
+    const textDivs = [];
+    await pdfjsLib.renderTextLayer({ textContent, container: textLayer, viewport, textDivs }).promise;
+    scroll.classList.add('ready');
+    scroll.scrollTop = 0;
+    if (pendingHighlight) highlightClause(pendingHighlight, textDivs, scroll);
+  } catch (e) {
+    if (e && e.name === 'RenderingCancelledException') return;  // superseded — ignore
+    usePdfFallback('render-error');
+  }
+}
+
+// Highlight the clicked clause: shade the heading line AND the operative
+// sentence (the clause `text`, which appears verbatim as the numbered
+// sub-clause in the PDF) — but NOT the surrounding boilerplate sub-points.
+function highlightClause(hl, textDivs, scroll) {
+  const norm = s => (s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const heading = norm(hl && hl.heading);
+  const clause = norm(hl && hl.text);
+
+  // 1) Heading line.
+  let headIdx = -1;
+  if (heading) {
+    for (let i = 0; i < textDivs.length; i++) {
+      if (norm(textDivs[i].textContent).includes(heading)) { headIdx = i; break; }
+    }
+  }
+
+  // 2) Operative sentence: concatenate the page's spans, locate the clause
+  //    text (or the longest prefix that matches), map back to span indices.
+  const parts = textDivs.map(d => norm(d.textContent));
+  const ranges = [];
+  let concat = '';
+  parts.forEach((p, i) => { const start = concat.length ? concat.length + 1 : 0; if (concat) concat += ' '; concat += p; ranges.push([start, concat.length, i]); });
+  let clauseSpans = [];
+  if (clause) {
+    let probe = clause, at = -1;
+    while (probe.length >= 25) { at = concat.indexOf(probe); if (at >= 0) break; probe = probe.slice(0, Math.floor(probe.length * 0.8)); }
+    if (at >= 0) {
+      const end = at + probe.length;
+      clauseSpans = ranges.filter(([s, e]) => e > at && s < end).map(r => r[2]);
+    }
+  }
+
+  if (headIdx >= 0) textDivs[headIdx].classList.add('pdf-hl-head');
+  clauseSpans.forEach(i => { if (i !== headIdx) textDivs[i].classList.add('pdf-hl'); });
+
+  const anchor = headIdx >= 0 ? headIdx : (clauseSpans.length ? clauseSpans[0] : -1);
+  if (anchor >= 0) {
+    // Use layout rects (robust to pdf.js expressing `top` as a calc() value).
+    const spanTop = textDivs[anchor].getBoundingClientRect().top;
+    const scrollTop = scroll.getBoundingClientRect().top;
+    scroll.scrollTo({ top: Math.max(0, scroll.scrollTop + (spanTop - scrollTop) - 80), behavior: 'smooth' });
+  }
+}
+
+document.getElementById('pdf-prev').addEventListener('click', () => gotoPdfPage(pdfCurrentPage - 1));
+document.getElementById('pdf-next').addEventListener('click', () => gotoPdfPage(pdfCurrentPage + 1));
+document.getElementById('pdf-page-input').addEventListener('change', e => {
+  const n = parseInt(e.target.value, 10);
+  if (n > 0) gotoPdfPage(n); else e.target.value = pdfCurrentPage;
+});
 
 fetch(`${API}/api/portfolio`).then(r => r.json()).then(p => populatePicker(p.contracts));
 
@@ -1405,6 +1765,15 @@ let ALERTS = [];
 let alertSev = 'all', alertQuery = '', alertTeam = '', alertType = '', alertKind = '';
 const DRAFTS = {};    // id -> current (possibly edited) flattened draft text
 const ROUTED = {};    // id -> true once routed to review
+const ROUTE_TEAM = {};  // id -> team key chosen for routing (defaults to alert's inferred team)
+// The three named review teams from the brief; the label shown is TEAMS[key].
+const TEAMS = { legal: 'Legal Team', procurement: 'Procurement', commercial: 'Commercial' };
+function teamSelect(id, selected) {
+  return `<select class="route-team-select" data-id="${id}">${
+    Object.entries(TEAMS).map(([k, label]) =>
+      `<option value="${k}"${k === selected ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>`;
+}
+function routeTeamFor(id, fallback) { return ROUTE_TEAM[id] || fallback; }
 
 function flattenDraft(d) {
   return `**To:** ${d.to}\n**Cc:** ${d.cc}\n**Subject:** ${d.subject}\n`
@@ -1436,20 +1805,38 @@ function renderAlerts() {
         <div style="margin-top:10px;"><a href="/api/documents/${a.id}" target="_blank" class="doc-link">&#128196; View source document (${a.id}.pdf)</a></div>
       </div>
       <div class="alert-buttons">
-        <button class="btn primary draft-toggle" data-id="${a.id}">Draft response</button>
-        <div class="who-lbl">Routes to</div>
+        <button class="btn primary draft-toggle" data-id="${a.id}"><span class="dt-caret">&#9656;</span> Draft response</button>
+        <div class="who-lbl">Suggested team</div>
         <div class="who-name">${esc(a.team_label || a.owner)}</div>
       </div>
       <div class="ai-draft" id="ai-draft-${a.id}"></div>
     </div>
   `).join('') || `<div style="color:var(--muted); font-style:italic; padding:24px 0;">No alerts match your filter.</div>`;
-  document.querySelectorAll('.draft-toggle').forEach(btn => btn.addEventListener('click', () => showDraft(btn.dataset.id)));
+  document.querySelectorAll('.draft-toggle').forEach(btn => btn.addEventListener('click', () => toggleDraft(btn.dataset.id)));
 }
 
+// Accordion: clicking the button expands the draft, clicking again collapses it
+// so a long draft doesn't push the rest of the queue off-screen.
+function toggleDraft(id) {
+  const box = document.getElementById(`ai-draft-${id}`);
+  if (box.classList.contains('open') && !ROUTED[id]) { collapseDraft(id); return; }
+  showDraft(id);
+}
+function collapseDraft(id) {
+  document.getElementById(`ai-draft-${id}`).classList.remove('open');
+  setDraftCaret(id, false);
+}
+function setDraftCaret(id, open) {
+  const btn = document.querySelector(`.draft-toggle[data-id="${id}"]`);
+  if (!btn || btn.classList.contains('routed')) return;
+  const caret = btn.querySelector('.dt-caret');
+  if (caret) caret.innerHTML = open ? '&#9662;' : '&#9656;';
+}
 function showDraft(id) {
   const a = ALERTS.find(x => x.id === id);
   const box = document.getElementById(`ai-draft-${id}`);
   box.classList.add('open');
+  setDraftCaret(id, true);
   if (DRAFTS[id] === undefined) DRAFTS[id] = flattenDraft(a.draft);
   renderDraftView(id);
   box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1471,17 +1858,19 @@ function renderDraftView(id) {
     <div class="draft-body">${esc(d.body)}</div>
     <div class="grounded" style="margin-top:14px;">
       <span class="label">Grounded in</span>
-      ${d.grounded_in.map(g => `<span class="cite">${esc(g)}</span>`).join('')}
+      ${d.grounded_in.map(g => citeTag(g)).join('')}
     </div>
     <div class="route-row" id="route-row-${id}">
       ${routed
-        ? `<span class="route-status sent"><span class="rdot"></span>Routed to ${esc(a.team_label)} &middot; pending their review</span>
+        ? `<span class="route-status sent"><span class="rdot"></span>Routed to ${esc(TEAMS[routeTeamFor(id, a.team)] || a.team_label)} &middot; pending their review</span>
            <a href="/review" target="_blank" class="doc-link" style="margin-left:6px;">Open Review Queue &#8599;</a>`
-        : `<button class="btn primary send-btn" data-id="${id}">Send to ${esc(a.team_label)} for review</button>
+        : `<label class="route-team-lbl">Route to ${teamSelect(id, routeTeamFor(id, a.team))}</label>
+           <button class="btn primary send-btn" data-id="${id}">Send for review</button>
            <button class="btn small edit-btn" data-id="${id}">Edit draft</button>
-           <span class="route-note">Amicasa/post-sales flags it &middot; ${esc(a.team_label)} reviews before anything goes out</span>`}
+           <span class="route-note">Suggested: <b>${esc(a.team_label)}</b> &middot; change the team above if it should go elsewhere</span>`}
     </div>`;
   if (!routed) {
+    box.querySelector('.route-team-select').addEventListener('change', e => { ROUTE_TEAM[id] = e.target.value; });
     box.querySelector('.send-btn').addEventListener('click', () => routeToReview(id));
     box.querySelector('.edit-btn').addEventListener('click', () => editDraft(id));
   }
@@ -1513,21 +1902,24 @@ function renderDraftEdited(id) {
     <div class="eh">Contract &amp; Legal Agent &middot; drafted communication (edited) &middot; ${esc(id)}</div>
     <div class="draft-body">${fmtCite(DRAFTS[id])}</div>
     <div class="route-row" id="route-row-${id}">
-      <button class="btn primary send-btn" data-id="${id}">Send to ${esc(a.team_label)} for review</button>
+      <label class="route-team-lbl">Route to ${teamSelect(id, routeTeamFor(id, a.team))}</label>
+      <button class="btn primary send-btn" data-id="${id}">Send for review</button>
       <button class="btn small edit-btn" data-id="${id}">Edit again</button>
     </div>`;
+  box.querySelector('.route-team-select').addEventListener('change', e => { ROUTE_TEAM[id] = e.target.value; });
   box.querySelector('.send-btn').addEventListener('click', () => routeToReview(id));
   box.querySelector('.edit-btn').addEventListener('click', () => editDraft(id));
 }
 
 async function routeToReview(id) {
   const a = ALERTS.find(x => x.id === id);
+  const team = routeTeamFor(id, a.team);
   const row = document.getElementById(`route-row-${id}`);
-  row.innerHTML = `<span class="route-status pending">Submitting to ${esc(a.team_label)}…</span>`;
+  row.innerHTML = `<span class="route-status pending">Submitting to ${esc(TEAMS[team] || team)}…</span>`;
   try {
     const item = await fetch('/api/review/submit', { method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({
-        contract_id: id, contract_title: a.title, draft_text: DRAFTS[id], team: a.team,
+        contract_id: id, contract_title: a.title, draft_text: DRAFTS[id], team,
       }) }).then(r => r.json());
     ROUTED[id] = true;
     row.innerHTML = `<span class="route-status sent"><span class="rdot"></span>Routed to ${esc(item.team_label)} &middot; pending their review</span>
@@ -1573,14 +1965,25 @@ fetch(`${API}/api/alerts`).then(r => r.json()).then(d => {
 });
 
 /* ================= SCREEN — OBLIGATIONS (portfolio) ================= */
-let OBL_DATA = null, oblStatus = '', oblQuery = '';
+let OBL_DATA = null, oblStatus = '', oblOwner = '', oblQuery = '', devSeverity = '';
 const OBL_STLABEL = { met: 'Met', 'due-soon': 'Due soon', overdue: 'Overdue', pending: 'In progress', upcoming: 'Upcoming' };
+const OBL_ORDER = { overdue: 0, 'due-soon': 1, pending: 2, upcoming: 3, met: 4 };
 
 function openContract(id) {
   ingestionLoaded = true;
   goTab('ingestion');
-  document.getElementById('ingestion-picker').value = id;
+  syncPickerDisplay(id);
   loadIngestion(id, false);
+}
+
+function oblDaysBadge(due) {
+  const today = META && META.demo_today;
+  if (!due || !today) return '';
+  const d = daysBetween(today, due);
+  if (d < 0) return `<span class="obl-days late">${-d}d overdue</span>`;
+  if (d === 0) return `<span class="obl-days soon">due today</span>`;
+  if (d <= 45) return `<span class="obl-days soon">${d}d left</span>`;
+  return `<span class="obl-days">${d}d left</span>`;
 }
 
 function loadObligations() {
@@ -1592,37 +1995,85 @@ function loadObligations() {
       <div class="stat"><div class="label">Due soon</div><div class="value tnum">${c['due-soon'] || 0}</div><div class="sub">Within 45 days</div></div>
       <div class="stat"><div class="label">Playbook deviations</div><div class="value warn tnum">${d.deviations.length}</div><div class="sub">Off Ayala's standard position</div></div>
       <div class="stat"><div class="label">Tracked obligations</div><div class="value tnum">${d.obligations.length}</div><div class="sub">Across all contracts</div></div>`;
+    const ownerSel = document.getElementById('obl-owner');
+    if (ownerSel.options.length <= 1) {
+      const owners = Array.from(new Set(d.obligations.map(o => o.owner))).sort();
+      ownerSel.innerHTML = '<option value="">All owners</option>' + owners.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
+    }
     renderObl(); renderDev();
   });
 }
+function renderOblChips() {
+  // Counts are computed over the owner/search-filtered set (not the status
+  // filter) so each chip always shows how many it would reveal.
+  const q = oblQuery.trim().toLowerCase();
+  const base = OBL_DATA.obligations.filter(o =>
+    (!oblOwner || o.owner === oblOwner) &&
+    (!q || [o.text, o.owner, o.contract_id, o.contract_title].some(v => (v||'').toLowerCase().includes(q))));
+  const counts = {};
+  base.forEach(o => { counts[o.status] = (counts[o.status] || 0) + 1; });
+  const chips = [['', 'All', base.length], ...Object.keys(OBL_ORDER).map(k => [k, OBL_STLABEL[k], counts[k] || 0])];
+  document.getElementById('obl-chips').innerHTML = chips.map(([k, label, n]) =>
+    `<button class="obl-chip ${oblStatus === k ? 'on' : ''}" data-status="${k}">
+       ${k ? `<span class="cdot ${k}"></span>` : ''}${esc(label)} <span class="cnt">${n}</span>
+     </button>`).join('');
+  document.querySelectorAll('#obl-chips .obl-chip').forEach(c => c.addEventListener('click', () => {
+    oblStatus = c.dataset.status; renderObl();
+  }));
+}
+
 function renderObl() {
   if (!OBL_DATA) return;
+  renderOblChips();
   const q = oblQuery.trim().toLowerCase();
   const rows = OBL_DATA.obligations.filter(o =>
     (!oblStatus || o.status === oblStatus) &&
+    (!oblOwner || o.owner === oblOwner) &&
     (!q || [o.text, o.owner, o.contract_id, o.contract_title].some(v => (v||'').toLowerCase().includes(q))));
-  document.getElementById('obl-list').innerHTML = rows.length ? rows.map(o => `
-    <div class="obl ${o.status}" data-id="${o.contract_id}" style="cursor:pointer;">
-      <div class="odot"></div>
-      <div><div class="otext">${esc(o.text)}</div>
-        <div class="ometa">${esc(o.contract_id)} · ${esc(o.contract_title)} &middot; ${esc(o.owner)}${o.due ? ` &middot; due ${o.due}` : ''}</div></div>
-      <div class="ostatus">${OBL_STLABEL[o.status] || o.status}</div>
-    </div>`).join('') : '<div class="empty">No obligations match.</div>';
-  document.querySelectorAll('#obl-list .obl[data-id]').forEach(el => el.addEventListener('click', () => openContract(el.dataset.id)));
+  // Urgency first, then group a contract's rows together by id.
+  rows.sort((a, b) => (OBL_ORDER[a.status] ?? 5) - (OBL_ORDER[b.status] ?? 5) || a.contract_id.localeCompare(b.contract_id));
+
+  document.getElementById('obl-list').innerHTML = rows.length ? `
+    <table class="obl-table">
+      <thead><tr>
+        <th class="col-status">Status</th><th>Obligation</th>
+        <th class="col-contract">Contract</th><th class="col-owner">Owner</th><th class="col-due">Due</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map(o => `
+          <tr data-cid="${esc(o.contract_id)}">
+            <td class="status-cell"><span class="obl-pill ${o.status}"><span class="dot"></span>${OBL_STLABEL[o.status] || o.status}</span></td>
+            <td><div class="obl-tobl">${esc(o.text)}</div><div class="obl-tbasis">${esc(o.basis)}</div></td>
+            <td class="col-contract"><div class="obl-tc-id">${esc(o.contract_id)}</div><div class="obl-tc-title">${esc(o.contract_title)}</div></td>
+            <td class="col-owner">${esc(o.owner)}</td>
+            <td class="due-cell"><span class="obl-due">${o.due || '—'}</span>${o.due ? `<div style="margin-top:3px;">${oblDaysBadge(o.due)}</div>` : ''}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>` : '<div class="obl-empty">No obligations match these filters.</div>';
+  document.querySelectorAll('#obl-list tbody tr[data-cid]').forEach(tr =>
+    tr.addEventListener('click', () => openContract(tr.dataset.cid)));
 }
 function renderDev() {
   if (!OBL_DATA) return;
-  document.getElementById('dev-list').innerHTML = OBL_DATA.deviations.length ? OBL_DATA.deviations.map(x => `
+  const devs = OBL_DATA.deviations.filter(x =>
+    !devSeverity || (devSeverity === 'high' ? x.severity === 'high' : x.severity !== 'high'));
+  document.getElementById('dev-list').innerHTML = devs.length ? devs.map(x => `
     <div class="pbk" data-id="${x.contract_id}" style="cursor:pointer;">
       <div class="pbk-top"><span class="pbk-topic">${esc(x.topic)} <span style="color:var(--muted); font-weight:400; font-family:var(--f-mono); font-size:11px;">· ${esc(x.contract_id)}</span></span>
         <span class="pbk-verdict deviation">deviation${x.severity ? ` · ${x.severity}` : ''}</span></div>
       <div class="pbk-std"><b>Standard:</b> ${esc(x.standard)} &nbsp; <b>This contract:</b> ${esc(x.position)}</div>
       ${x.note ? `<div class="pbk-note">${esc(x.note)}</div>` : ''}
-    </div>`).join('') : '<div class="empty">No playbook deviations across the portfolio — everything is on standard.</div>';
+    </div>`).join('') : '<div class="empty">No playbook deviations match.</div>';
   document.querySelectorAll('#dev-list .pbk[data-id]').forEach(el => el.addEventListener('click', () => openContract(el.dataset.id)));
 }
-document.getElementById('obl-status').addEventListener('change', e => { oblStatus = e.target.value; renderObl(); });
+document.getElementById('obl-owner').addEventListener('change', e => { oblOwner = e.target.value; renderObl(); });
 document.getElementById('obl-search').addEventListener('input', e => { oblQuery = e.target.value; renderObl(); });
+document.getElementById('dev-severity').addEventListener('change', e => { devSeverity = e.target.value; renderDev(); });
+document.getElementById('obl-reset').addEventListener('click', () => {
+  oblStatus = ''; oblOwner = ''; oblQuery = '';
+  document.getElementById('obl-owner').value = ''; document.getElementById('obl-search').value = '';
+  renderObl();
+});
 // Prime the nav badge (overdue + due-soon) on load.
 fetch(`${API}/api/obligations`).then(r => r.json()).then(d => {
   const n = (d.counts['overdue'] || 0) + (d.counts['due-soon'] || 0);
@@ -1646,45 +2097,100 @@ document.getElementById('chat-suggestions').innerHTML = SUGGESTIONS.map(s =>
 document.querySelectorAll('.sugg').forEach(b => b.addEventListener('click', () => sendChat(b.textContent)));
 document.getElementById('ctx-scope').textContent = '14 contracts · all types';
 
-/* ---- Chat scope: full portfolio vs a single document ---- */
-let chatScope = null;   // null = all contracts; else a contract id
+/* ---- Chat scope: full portfolio, one document, or a hand-picked set ---- */
+let ALL_CONTRACTS = [];   // populated by populatePicker() from /api/portfolio
+let chatScope = null;     // null = all contracts; else an array of contract ids
+function scopeSummaryText() {
+  if (!chatScope) return `${ALL_CONTRACTS.length || 14} contracts · all types`;
+  if (chatScope.length === 1) return `${chatScope[0]} · single document`;
+  return `${chatScope.length} contracts selected`;
+}
 function renderScopeBar() {
   const bar = document.getElementById('chat-scope-bar');
+  document.getElementById('scope-picker-label').textContent = chatScope
+    ? (chatScope.length === 1 ? chatScope[0] : `${chatScope.length} selected`) : 'All contracts';
+  document.getElementById('ctx-scope').textContent = scopeSummaryText();
   if (!chatScope) { bar.style.display = 'none'; return; }
   bar.style.display = 'block';
+  const desc = chatScope.length === 1
+    ? `answering only about <span class="mono">${esc(chatScope[0])}</span>`
+    : `answering only about <span class="mono">${chatScope.length} selected contracts</span>`;
   bar.innerHTML = `<div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px; margin-bottom:12px; border:1px solid var(--accent); background:var(--accent-soft); font-size:12.5px;">
-    <span style="color:var(--ink-2);"><b>Scoped chat</b> · answering only about <span class="mono">${esc(chatScope)}</span></span>
+    <span style="color:var(--ink-2);"><b>Scoped chat</b> · ${desc}</span>
     <button class="btn small" id="clear-scope-btn" style="padding:4px 10px; font-size:11.5px;">Ask across all contracts</button>
   </div>`;
   document.getElementById('clear-scope-btn').addEventListener('click', clearChatScope);
 }
+function applyScope(ids, announceHtml) {
+  chatScope = (ids && ids.length) ? ids : null;
+  sessionId = null;
+  document.getElementById('chat-input').placeholder = !chatScope ? 'Ask about any contract, clause, obligation, or date…'
+    : (chatScope.length === 1 ? `Ask about ${chatScope[0]}…` : `Ask about the ${chatScope.length} selected contracts…`);
+  renderScopeBar();
+  chatPanel.innerHTML = '';
+  addTurn('agent', `<div class="chat-msg">${announceHtml}</div>`);
+}
 function openDocChat(id, party) {
   goTab('chat');
-  chatScope = id; sessionId = null;
-  document.getElementById('ctx-scope').textContent = `${id} · single document`;
-  document.getElementById('chat-input').placeholder = `Ask about ${id}…`;
-  renderScopeBar();
-  chatPanel.innerHTML = '';
-  addTurn('agent', `<div class="chat-msg">Scoped to <b>${esc(id)}</b>${party ? ` · ${esc(party)}` : ''}. Ask me anything about <i>this contract only</i> — clauses, dates, risk, obligations. I won't reference other contracts here.</div>`);
+  applyScope([id], `Scoped to <b>${esc(id)}</b>${party ? ` · ${esc(party)}` : ''}. Ask me anything about <i>this contract only</i> — clauses, dates, risk, obligations. I won't reference other contracts here.`);
 }
 function clearChatScope() {
-  chatScope = null; sessionId = null;
-  document.getElementById('ctx-scope').textContent = '14 contracts · all types';
-  document.getElementById('chat-input').placeholder = 'Ask about any contract, clause, obligation, or date…';
-  renderScopeBar();
-  chatPanel.innerHTML = '';
-  addTurn('agent', `<div class="chat-msg">Now asking across the full portfolio. I'll route to the right specialist and cite my sources.</div>`);
+  applyScope(null, `Now asking across the full portfolio. I'll route to the right specialist and cite my sources.`);
 }
+
+/* ---- Document scope picker: pick any set of contracts, or all ---- */
+function renderScopePickerList(filterText) {
+  const q = (filterText || '').trim().toLowerCase();
+  const selected = new Set(chatScope || []);
+  const rows = ALL_CONTRACTS.filter(c => !q || [c.id, c.party, c.type].some(v => (v || '').toLowerCase().includes(q)));
+  document.getElementById('scope-picker-list').innerHTML = rows.length ? rows.map(c => `
+    <label class="scope-picker-row">
+      <input type="checkbox" class="sp-check" value="${c.id}" ${selected.has(c.id) ? 'checked' : ''} />
+      <div><div class="sp-id">${c.id}</div><div class="sp-meta">${esc(c.party)} &middot; ${esc(c.type)}</div></div>
+    </label>`).join('') : '<div class="empty">No contracts match.</div>';
+}
+function syncSelectAllCheckbox() {
+  const boxes = document.querySelectorAll('#scope-picker-list .sp-check');
+  const checked = document.querySelectorAll('#scope-picker-list .sp-check:checked');
+  document.getElementById('scope-check-all').checked = boxes.length > 0 && checked.length === boxes.length;
+}
+document.getElementById('scope-picker-btn').addEventListener('click', () => {
+  const panel = document.getElementById('scope-picker-panel');
+  if (panel.style.display !== 'none') { panel.style.display = 'none'; return; }
+  document.getElementById('scope-picker-search').value = '';
+  renderScopePickerList('');
+  document.getElementById('scope-check-all').checked = !chatScope;
+  panel.style.display = 'block';
+});
+document.getElementById('scope-picker-search').addEventListener('input', e => { renderScopePickerList(e.target.value); syncSelectAllCheckbox(); });
+document.getElementById('scope-picker-list').addEventListener('change', e => { if (e.target.classList.contains('sp-check')) syncSelectAllCheckbox(); });
+document.getElementById('scope-check-all').addEventListener('change', e => {
+  document.querySelectorAll('#scope-picker-list .sp-check').forEach(el => { el.checked = e.target.checked; });
+});
+document.getElementById('scope-picker-cancel').addEventListener('click', () => { document.getElementById('scope-picker-panel').style.display = 'none'; });
+document.getElementById('scope-picker-apply').addEventListener('click', () => {
+  const ids = Array.from(document.querySelectorAll('#scope-picker-list .sp-check:checked')).map(el => el.value);
+  const allSelected = document.getElementById('scope-check-all').checked || ids.length === ALL_CONTRACTS.length;
+  document.getElementById('scope-picker-panel').style.display = 'none';
+  if (allSelected || ids.length === 0) { clearChatScope(); return; }
+  applyScope(ids, `Scoped to <b>${ids.length}</b> selected contract${ids.length > 1 ? 's' : ''}: <span class="mono">${ids.map(esc).join(', ')}</span>. I won't reference any other contract here.`);
+});
+document.addEventListener('click', e => {
+  const panel = document.getElementById('scope-picker-panel');
+  const btn = document.getElementById('scope-picker-btn');
+  if (panel.style.display !== 'none' && !panel.contains(e.target) && !btn.contains(e.target)) panel.style.display = 'none';
+});
 
 let chatTurnSeq = 0;
 async function routeChatAnswer(turnId, cid, answer) {
+  const team = ROUTE_TEAM[turnId] || 'legal';
   const row = document.getElementById('route-' + turnId);
-  row.innerHTML = `<span class="route-status pending">Submitting to Legal…</span>`;
+  row.innerHTML = `<span class="route-status pending">Submitting to ${esc(TEAMS[team] || team)}…</span>`;
   try {
     const item = await fetch('/api/review/submit', { method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({
         contract_id: cid || 'Q&A', contract_title: cid ? `Q&A draft · ${cid}` : 'Q&A draft response',
-        draft_text: answer, team: 'legal',
+        draft_text: answer, team,
       }) }).then(r => r.json());
     row.innerHTML = `<span class="route-status sent"><span class="rdot"></span>Routed to ${esc(item.team_label)} &middot; pending review</span>
       <a href="/review" target="_blank" class="doc-link" style="margin-left:6px;">Open Review Queue &#8599;</a>`;
@@ -1712,8 +2218,9 @@ async function sendChat(text) {
   document.getElementById('chat-input').value = '';
   document.getElementById('chat-typing').textContent = 'Thinking…';
   document.getElementById('chat-send').disabled = true;
+  const scopeIds = chatScope ? chatScope.join(', ') : '';
   const scopedText = chatScope
-    ? `[Scope: Answer ONLY about contract ${chatScope}. Do not discuss or reference any other contract. If the question is not about ${chatScope}, say it's outside this document chat.]\n\n${text}`
+    ? `[Scope: Answer ONLY using contract(s) ${scopeIds}. Do not discuss or reference any other contract. If the question is not about ${scopeIds}, say it's outside this scoped chat.]\n\n${text}`
     : text;
   try {
     const res = await fetch(`${API}/api/chat`, { method: 'POST', headers: {'Content-Type':'application/json'},
@@ -1724,9 +2231,12 @@ async function sendChat(text) {
     addTurn('agent',
       `<div class="chat-msg">${fmtCite(res.answer)}</div>
        <div class="grounded" id="route-${turnId}">
-         <button class="btn small chat-route-btn">Route to Legal for review</button>
-         <span class="route-note">Send this answer / draft to the Legal review queue &mdash; nothing goes out until approved.</span>
+         <label class="route-team-lbl">Route to ${teamSelect(turnId, 'legal')}</label>
+         <button class="btn small chat-route-btn">Send for review</button>
+         <span class="route-note">Send this answer / draft to the chosen team's review queue &mdash; nothing goes out until approved.</span>
        </div>`);
+    document.querySelector(`#route-${turnId} .route-team-select`)
+      .addEventListener('change', e => { ROUTE_TEAM[turnId] = e.target.value; });
     document.querySelector(`#route-${turnId} .chat-route-btn`)
       .addEventListener('click', () => routeChatAnswer(turnId, cid, res.answer));
     const specialists = (res.agents_used||[]).filter(a => a !== 'contract_router');
@@ -1831,7 +2341,7 @@ function showBuyerDetail(id) {
           <div class="dh">What the buyer sees · Access Ayala Land</div>
           <div style="font-size:13px; color:var(--ink-2); margin-bottom:12px;">Plain-language status — the buyer never sees the internal trace.</div>
           ${bsteps}
-          <div class="grounded" style="margin-top:16px;"><span class="label">Grounded in</span>${p.grounded.map(g => `<span class="cite">${esc(g)}</span>`).join('')}</div>
+          <div class="grounded" style="margin-top:16px;"><span class="label">Grounded in</span>${p.grounded.map(g => citeTag(g)).join('')}</div>
           <div style="margin-top:16px;"><a href="/buyer" target="_blank" class="doc-link">Open the buyer's own portal &#8599;</a></div>
         </div>
       </div>`;

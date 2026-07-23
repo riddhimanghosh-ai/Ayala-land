@@ -16,6 +16,7 @@ Then open:    http://localhost:8000/legal  /csd  /buyer
 
 import sys
 import uuid
+from functools import lru_cache
 from pathlib import Path
 
 # Make the repo-root `contract_agent` package importable regardless of where
@@ -211,6 +212,21 @@ def api_obligations():
     }
 
 
+@lru_cache(maxsize=64)
+def _pdf_page_count(contract_id: str) -> int:
+    """Total pages in a contract's source PDF — powers the viewer's page nav.
+    Cached per id since the PDFs are static demo artifacts."""
+    path = config.CONTRACTS_PDF_DIR / f"{contract_id}.pdf"
+    if not path.exists():
+        return 0
+    try:
+        from pypdf import PdfReader
+
+        return len(PdfReader(str(path)).pages)
+    except Exception:
+        return 0
+
+
 @app.get("/api/ingestion/{contract_id}")
 def api_ingestion(contract_id: str, live_docai: bool = False):
     c = get_contract(contract_id)
@@ -228,6 +244,7 @@ def api_ingestion(contract_id: str, live_docai: bool = False):
         "risk": risk.get("risks", []),
         "obligations": get_obligations(contract_id),
         "playbook": playbook_review(contract_id),
+        "page_count": _pdf_page_count(contract_id),
         "docai": docai,
     }
 

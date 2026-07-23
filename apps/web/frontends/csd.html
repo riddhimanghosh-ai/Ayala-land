@@ -87,6 +87,10 @@
   .who .a { color: var(--accent); }
   .msg { font-size: 14.5px; line-height: 1.6; white-space: pre-wrap; }
   .cite { display: inline-flex; padding: 2px 7px; background: var(--paper); border: 1px solid var(--rule); color: var(--ink-2); font-family: var(--f-mono); font-size: 10.5px; }
+  .cite[data-cid] { cursor: pointer; color: var(--accent); border-color: var(--accent); background: var(--accent-soft, #eef); font-weight: 500; }
+  .cite[data-cid]:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .cite[data-cid]:hover::after { color: #fff; }
+  .cite[data-cid]::after { content: '\2197'; margin-left: 2px; color: var(--accent); }
   .suggestions { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
   .chip { border: 1px solid var(--rule); background: var(--paper); color: var(--ink-2); padding: 8px 14px; font-size: 13px; cursor: pointer; font-family: var(--f-display); }
   .chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
@@ -237,8 +241,15 @@ function fmt(text){
     .replace(/\.\s+(?=\*\*[A-Z][a-zA-Z ]{2,30}:\*\*)/g, '.\n\n')
     .replace(/\s(\d{1,2}\.)\s+(?=[A-Z*])/g, '\n\n$1 ')
     .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^\s*[\*\-]\s+/gm,'&bull;&nbsp; ')
-    .replace(/\[([A-Z]{3}-\d{4}-\d{4})(,\s*[A-Z]{3}-\d{4}-\d{4})*\]/g, m=>`<span class="cite">${m}</span>`);
+    .replace(/\[([A-Z]{3}-\d{4}-\d{4})(,\s*[A-Z]{3}-\d{4}-\d{4})*\]/g, m => {
+      const cid = (m.match(/[A-Z]{3}-\d{4}-\d{4}/) || [''])[0];
+      return `<span class="cite" data-cid="${cid}" title="Open ${cid} in Legal console">${m}</span>`;
+    });
 }
+document.addEventListener('click', e => {
+  const el = e.target.closest('.cite[data-cid]');
+  if (el && el.dataset.cid) window.open(`/legal?contract=${el.dataset.cid}`, '_blank');
+});
 const AGENT_LABELS = {contract_router:'Router', ingestion_agent:'Ingestion', clause_agent:'Clause Extraction', renewal_agent:'Renewal Watcher', qa_agent:'Q&A', title_agent:'Title Status'};
 
 /* ================= 01 BUYER DIRECTORY ================= */

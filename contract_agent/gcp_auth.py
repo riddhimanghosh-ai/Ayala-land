@@ -23,4 +23,9 @@ def get_credentials():
     from google.oauth2 import service_account
 
     info = json.loads(raw)
-    return service_account.Credentials.from_service_account_info(info)
+    # Explicit service-account credentials need an explicit scope — ADC gets
+    # one assigned automatically, but `from_service_account_info` doesn't,
+    # and an unscoped credential fails Vertex AI calls with "invalid_scope".
+    return service_account.Credentials.from_service_account_info(
+        info, scopes=["https://www.googleapis.com/auth/cloud-platform"]
+    )
