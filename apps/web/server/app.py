@@ -30,7 +30,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
@@ -49,7 +49,9 @@ from contract_agent.tools.followups import (
 from contract_agent.tools.review_queue import (
     list_queue, resolve_item, seed_demo_queue, submit_for_review, update_draft,
 )
-from contract_agent.tools.titles import all_buyer_contracts, buyer_full_detail
+from contract_agent.tools.titles import (
+    all_buyer_contracts, buyer_documents, buyer_full_detail, buyer_paper_context,
+)
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontends"
 
@@ -367,6 +369,104 @@ def api_csd_buyers():
 @app.get("/api/buyer/{contract_id}")
 def api_buyer_detail(contract_id: str):
     return buyer_full_detail(contract_id)
+
+
+@app.get("/api/buyer/{contract_id}/docs")
+def api_buyer_docs(contract_id: str):
+    return buyer_documents(contract_id)
+
+
+def _paper_page(title: str, seal: str, meta: list[tuple[str, str]], body_html: str,
+                footer: str) -> str:
+    rows = "".join(
+        f'<tr><td class="k">{k}</td><td class="v">{v}</td></tr>' for k, v in meta
+    )
+    return f"""<!doctype html><html><head><meta charset="utf-8"/>
+<title>{title}</title>
+<style>
+  body {{ font-family: 'Source Serif 4', Georgia, serif; color:#111; background:#f3f4f6; margin:0; padding:40px 16px; }}
+  .doc {{ max-width:720px; margin:0 auto; background:#fff; border:1px solid #d8dbe0; box-shadow:0 2px 14px rgba(16,24,40,.08); padding:52px 56px; }}
+  .seal {{ font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:#15803D; }}
+  h1 {{ font-size:22px; margin:6px 0 2px; letter-spacing:-.01em; }}
+  .sub {{ color:#5C6066; font-size:13px; margin:0 0 26px; }}
+  table {{ width:100%; border-collapse:collapse; margin:18px 0 22px; }}
+  td {{ padding:9px 0; border-bottom:1px solid #eef0f2; font-size:14px; vertical-align:top; }}
+  td.k {{ font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:#5C6066; width:210px; }}
+  td.v {{ color:#111; }}
+  .body {{ font-size:14px; line-height:1.6; color:#1A1A1A; }}
+  .foot {{ margin-top:34px; padding-top:16px; border-top:1px solid #eef0f2; font-size:11.5px; color:#8A8F96; line-height:1.5; }}
+  .stamp {{ display:inline-block; margin-top:18px; border:1.5px solid #15803D; color:#15803D; border-radius:6px; padding:7px 12px; font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.1em; text-transform:uppercase; }}
+</style></head><body><div class="doc">
+  <div class="seal">{seal}</div>
+  <h1>{title}</h1>
+  <p class="sub">Republic of the Philippines</p>
+  <table>{rows}</table>
+  <div class="body">{body_html}</div>
+  <div class="foot">{footer}</div>
+</div></body></html>"""
+
+
+@app.get("/api/buyer/{contract_id}/paper/{kind}")
+def api_buyer_paper(contract_id: str, kind: str):
+    """Render a synthetic, view-only title document (eCAR / Registry receipt /
+    title) for a buyer's contract. These are demo artifacts generated from the
+    contract's data — there is no real PDF on file for them."""
+    ctx = buyer_paper_context(contract_id)
+    if not ctx:
+        return HTMLResponse("<h1>Document not found</h1>", status_code=404)
+    unit = ctx["unit"] or "—"
+    project = ctx["project"] or "—"
+    buyer = ctx["buyer"]
+    refs = ctx["refs"]
+    disclaimer = ("Synthetic demo document — generated from contract data for "
+                  "demonstration only. Not a genuine government record.")
+
+    if kind == "ecar":
+        html = _paper_page(
+            "Certificate Authorizing Registration",
+            "Bureau of Internal Revenue · eCAR",
+            [("eCAR / CAR No.", refs.get("ecar") or "—"),
+             ("Taxpayer / Buyer", buyer),
+             ("Property", f"{unit}, {project}"),
+             ("Reference contract", ctx["contract_id"]),
+             ("Taxes cleared", "Capital Gains Tax · Documentary Stamp Tax")],
+            "<p>This certifies that the internal revenue taxes due on the transfer of "
+            "the property described above have been <b>paid in full</b>, and that the "
+            "transaction is <b>authorized for registration</b> with the Registry of Deeds.</p>"
+            "<div class='stamp'>Taxes paid · authorized for registration</div>",
+            disclaimer)
+    elif kind == "rd":
+        html = _paper_page(
+            "Lodgement Receipt",
+            "Registry of Deeds",
+            [("Receipt No.", refs.get("rd") or "—"),
+             ("Presented by", "Amicasa Docs & Titling"),
+             ("Registered owner (buyer)", buyer),
+             ("Property", f"{unit}, {project}"),
+             ("Reference contract", ctx["contract_id"])],
+            "<p>The documents for the transfer of the above property have been "
+            "<b>received and lodged</b> for issuance of the new certificate of title. "
+            "Processing is in progress; the owner's duplicate certificate will be "
+            "released upon completion of annotation.</p>"
+            "<div class='stamp'>Lodged · title in process</div>",
+            disclaimer)
+    elif kind == "tct":
+        html = _paper_page(
+            "Certificate of Title",
+            "Registry of Deeds · TCT / CCT",
+            [("Title No.", refs.get("tct") or "—"),
+             ("Registered owner", buyer),
+             ("Property", f"{unit}, {project}"),
+             ("Reference contract", ctx["contract_id"])],
+            "<p>This certifies that title to the property described above is registered "
+            "in the name of the buyer named herein, free of the encumbrances discharged "
+            "on transfer.</p>"
+            "<div class='stamp'>Title issued</div>",
+            disclaimer)
+    else:
+        return HTMLResponse("<h1>Unknown document</h1>", status_code=404)
+
+    return HTMLResponse(html, headers=_NO_STORE)
 
 
 # ---- Follow-ups (CSD ticklers, surfaced in Alerts & Routing) ----

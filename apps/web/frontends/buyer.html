@@ -79,6 +79,20 @@
   .fct { border: 1px solid var(--rule-2); border-radius: 6px; padding: 9px 11px; background: var(--paper-2); }
   .fct .fk { display: block; font-family: var(--f-mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
   .fct .fv { font-size: 12.5px; color: var(--ink); font-weight: 500; line-height: 1.3; }
+  /* my documents */
+  .bp-docs { display: flex; flex-direction: column; gap: 8px; margin: 0 0 18px; }
+  .bp-doc { display: flex; align-items: center; gap: 11px; border: 1px solid var(--rule-2); border-radius: 7px; padding: 11px 14px; background: var(--paper-2); font-size: 13px; color: var(--ink); text-decoration: none; transition: border-color .12s, background .12s, color .12s; }
+  a.bp-doc:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .bp-doc .ic { font-size: 15px; flex-shrink: 0; }
+  .bp-doc .bp-doc-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .bp-doc .bp-doc-label { line-height: 1.3; }
+  .bp-doc .bp-doc-id { font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+  a.bp-doc:hover .bp-doc-id { color: var(--accent); }
+  .bp-doc .arr { margin-left: auto; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .06em; color: var(--muted-2); white-space: nowrap; }
+  a.bp-doc:hover .arr { color: var(--accent); }
+  .bp-doc.unavailable { color: var(--muted-2); background: var(--paper); border-style: dashed; cursor: default; }
+  .bp-doc.unavailable .bp-doc-id { color: var(--muted-2); }
+  .bp-doc.unavailable .arr { color: var(--muted-2); }
   /* compact progress tracker */
   .bstep { display: grid; grid-template-columns: 14px 1fr; gap: 11px; padding: 5px 0; align-items: start; }
   .bmark { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--rule); background: var(--paper); margin-top: 3px; }
@@ -225,8 +239,6 @@ function render(d){
       <div class="fct"><span class="fk">Title / TCT</span><span class="fv" style="font-family:var(--f-mono); font-size:11px;">${esc(d.tct_number||'—')}</span></div>
     </div>`;
   const noteHtml = p.agent_note ? `<div class="bp-note">${esc(p.agent_note)}</div>` : '';
-  const grounded = `<div class="grounded-row"><span class="lbl">Grounded in ${p.grounded.length} records</span>` +
-    p.grounded.map((g,i)=>`<span class="cite"><span class="n">${String(i+1).padStart(2,'0')}</span>${esc(g)}</span>`).join('') + `</div>`;
   document.getElementById('buyer-panel').innerHTML = `
     <div class="askai askai-top">
       <div class="askai-hd">
@@ -251,12 +263,14 @@ function render(d){
     <div class="bp-h">Your title transfer</div>
     ${bsteps}
     ${noteHtml}
-    ${grounded}`;
+    <div class="bp-h">My documents</div>
+    <div class="bp-docs" id="bp-docs"><div class="typing">Loading your documents…</div></div>`;
   document.getElementById('buyer-send').addEventListener('click', ()=>askBuyer());
   document.getElementById('buyer-input').addEventListener('keydown', e=>{ if(e.key==='Enter') askBuyer(); });
   document.querySelectorAll('.suggest button').forEach(b=>b.addEventListener('click', ()=>{
     document.getElementById('buyer-input').value = b.dataset.q; askBuyer();
   }));
+  renderBuyerDocs(d.contract_id);
 
   /* ----- RIGHT: CSD internal ----- */
   const trace = p.internal_steps.map(s => `
@@ -368,6 +382,25 @@ async function setupFollowup(d, p){
 
 function firstName(name){ const t=(name||'').split(/\s+/); return t.length>1 ? `${t[0].startsWith('Ms')||t[0].startsWith('Mr')?'':'Ms/Mr '}${t[t.length-1]}`.trim() : (name||'the buyer'); }
 function shortUnit(u){ if(!u) return 'your unit'; return u.split(',')[0]; }
+
+/* ---- My documents — the buyer's own contract + title papers, scoped to them ---- */
+const DOC_ICONS = { cts: '📄', ecar: '🧾', rd: '📑', tct: '🏷️' };
+async function renderBuyerDocs(contractId){
+  const box = document.getElementById('bp-docs');
+  let docs = [];
+  try { docs = (await fetch(`/api/buyer/${encodeURIComponent(contractId)}/docs`).then(r=>r.json())).documents || []; }
+  catch(e){ box.innerHTML = `<div class="typing" style="color:var(--warn);">Could not load documents.</div>`; return; }
+  box.innerHTML = docs.map(doc => {
+    const ic = DOC_ICONS[doc.kind] || '📄';
+    const inner = `<span class="ic">${ic}</span>
+      <span class="bp-doc-main"><span class="bp-doc-label">${esc(doc.label)}</span>
+      <span class="bp-doc-id">${esc(doc.ref||'')}</span></span>`;
+    if (doc.available){
+      return `<a class="bp-doc" href="${esc(doc.url)}" target="_blank" rel="noopener">${inner}<span class="arr">View ↗</span></a>`;
+    }
+    return `<div class="bp-doc unavailable">${inner}<span class="arr">Not issued yet</span></div>`;
+  }).join('') || `<div class="typing">No documents on file yet.</div>`;
+}
 
 /* ---- buyer scoped chat (live agent, persona=buyer) ---- */
 async function askBuyer(){

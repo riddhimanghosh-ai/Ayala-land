@@ -696,6 +696,16 @@
   .page-head h1 { font-size: 16px; margin: 0 0 2px; }
   .page-head .ph-sub { font-size: 11.5px; line-height: 1.4; }
 
+  /* Contracts-by-business-unit — horizontal grid, compact */
+  .bu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 32px; }
+  .bu-item { min-width: 0; }
+  .bu-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
+  .bu-name { font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bu-val { font-family: var(--f-mono); font-size: 12.5px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .bu-item .track { display: block; background: var(--paper-3); height: 6px; overflow: hidden; border-radius: 3px; }
+  .bu-item .fill { display: block; height: 100%; background: var(--accent); }
+  @media (max-width: 900px) { .bu-grid { grid-template-columns: repeat(2, 1fr); } }
+
   /* Category tag filters (Alerts & Routing) */
   .alert-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 2px; }
   .alert-tag { display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px; border: 1px solid var(--rule); background: var(--paper); border-radius: 999px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; user-select: none; transition: border-color .12s, background .12s, color .12s; }
@@ -863,18 +873,13 @@
       <h1>Contract portfolio</h1>
       <p class="ph-sub">Every contract across all business units — vendor, tenant, buyer, and construction agreements. Click any row to open it in Contract Detail.</p>
     </div>
-    <div class="powered"><span class="lbl">This screen</span><span class="svc plain">Plain Python · no LLM</span></div>
   </div>
 
   <div class="stat-row" id="stat-row"></div>
 
-  <div class="row-3">
-    <div class="card"><h3 class="h3">Contracts by business unit</h3><div class="hbar-list" id="bu-bars"></div></div>
-    <div class="card"><h3 class="h3">Status distribution</h3><div class="hbar-list" id="status-bars"></div></div>
-    <div class="card">
-      <h3 class="h3">This build</h3>
-      <div class="hbar-list" id="build-info"></div>
-    </div>
+  <div class="card">
+    <h3 class="h3">Contracts by business unit</h3>
+    <div class="bu-grid" id="bu-bars"></div>
   </div>
 
   <div style="margin-top: 24px;">
@@ -906,7 +911,6 @@
       <h1>Contract detail &amp; extraction</h1>
       <p class="ph-sub">Document AI parses the source PDF; Gemini flags risk over the structured output. Pick any contract — this runs the live pipeline, not a canned example.</p>
     </div>
-    <div class="powered"><span class="lbl">Powered by</span><span class="svc">Document AI</span></div>
   </div>
 
   <div class="table-tools" style="margin-bottom: 20px;">
@@ -955,7 +959,6 @@
       <h1>Alerts &amp; routing</h1>
       <p class="ph-sub">The Renewal-Watcher monitors every date, milestone, and SLA across the portfolio. Each alert carries a drafted response you can edit and route to the right team.</p>
     </div>
-    <div class="powered"><span class="lbl">Powered by</span><span class="svc plain">Rules</span><span class="svc">+ Agent Engine</span></div>
   </div>
 
   <div class="followups-block" id="followups-block" style="display:none;">
@@ -1047,7 +1050,6 @@
       <h1>Ask the portfolio</h1>
       <p class="ph-sub">Plain-English questions, answered from named contracts via Vertex AI Search with citations back to the source. Route any answer to Legal in one click.</p>
     </div>
-    <div class="powered"><span class="lbl">Powered by</span><span class="svc">Agent Engine</span><span class="svc">Vertex AI Search</span></div>
   </div>
 
   <div class="chat-wrap">
@@ -1099,7 +1101,6 @@
       <h1>How it's wired</h1>
       <p class="ph-sub">Five specialist sub-agents orchestrated by a Router via the Agent Development Kit. Sources on the left are target integrations; destinations on the right are today's routing.</p>
     </div>
-    <div class="powered"><span class="lbl">Architecture</span><span class="svc">ADK</span><span class="svc">Agent Engine</span></div>
   </div>
 
   <div class="arch-wrap">
@@ -1177,7 +1178,6 @@
       <h1>Buyer directory</h1>
       <p class="ph-sub">Payment standing, turnover, and title-transfer stage for every Contract to Sell — the Amicasa post-sale view. Click a buyer to open their full file.</p>
     </div>
-    <div class="powered"><span class="lbl">This screen</span><span class="svc plain">Plain Python · no LLM</span></div>
   </div>
 
   <div id="buyer-detail" style="display:none;"></div>
@@ -1230,7 +1230,6 @@
       <h1>Review queue</h1>
       <p class="ph-sub">Drafted communications routed from Alerts or Ask land here. Pick a team, then approve &amp; send, request edits, or edit the draft in place — nothing goes out until approved.</p>
     </div>
-    <div class="powered"><span class="lbl">Human-in-the-loop</span><span class="svc plain">In-memory demo</span></div>
   </div>
 
   <div class="team-picker"><span class="lbl">Viewing as</span><div id="team-buttons"></div></div>
@@ -1410,20 +1409,11 @@ function renderPortfolio(p) {
   `;
   const maxBu = Math.max(...p.by_business_unit.map(x => x[1]));
   document.getElementById('bu-bars').innerHTML = p.by_business_unit.map(([name, n]) => `
-    <div class="hbar"><span class="name">${esc(name)}</span><span class="track"><span class="fill accent" style="width:${(n/maxBu*90+10)}%;"></span></span><span class="val">${n}</span></div>
+    <div class="bu-item">
+      <div class="bu-top"><span class="bu-name">${esc(name)}</span><span class="bu-val">${n}</span></div>
+      <span class="track"><span class="fill accent" style="width:${(n/maxBu*90+10)}%;"></span></span>
+    </div>
   `).join('');
-  const st = p.by_status, maxSt = Math.max(st.active, st.expiring, st.risk, 1);
-  document.getElementById('status-bars').innerHTML = `
-    <div class="hbar"><span class="name">Active</span><span class="track"><span class="fill" style="width:${st.active/maxSt*90+10}%;"></span></span><span class="val">${st.active}</span></div>
-    <div class="hbar"><span class="name">Expiring &lt; 90d</span><span class="track"><span class="fill" style="width:${st.expiring/maxSt*90+10}%;"></span></span><span class="val">${st.expiring}</span></div>
-    <div class="hbar"><span class="name">At risk</span><span class="track"><span class="fill" style="width:${st.risk/maxSt*90+10}%; background: var(--warn);"></span></span><span class="val">${st.risk}</span></div>
-  `;
-  document.getElementById('build-info').innerHTML = `
-    <div class="hbar" style="grid-template-columns: 1fr auto;"><span class="name">Demo date</span><span class="val">${p.as_of}</span></div>
-    <div class="hbar" style="grid-template-columns: 1fr auto;"><span class="name">Backend</span><span class="val">Vertex AI + ADK</span></div>
-    <div class="hbar" style="grid-template-columns: 1fr auto;"><span class="name">Extraction</span><span class="val">Document AI</span></div>
-    <div class="hbar" style="grid-template-columns: 1fr auto; border-bottom:0;"><span class="name">Grounding</span><span class="val">Vertex AI Search</span></div>
-  `;
   renderContractTable('');
 }
 

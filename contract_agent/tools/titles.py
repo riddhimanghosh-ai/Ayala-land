@@ -253,3 +253,56 @@ def buyer_full_detail(contract_id: str) -> dict:
         "risk_flags": c.get("risk_flags", []),
         "pipeline": title_pipeline(c),
     }
+
+
+def buyer_documents(contract_id: str) -> dict:
+    """The buyer's own document set for the 'My documents' section: the signed
+    Contract to Sell (real PDF) plus the title-transfer papers the file has
+    reached so far (eCAR, Registry receipt, title). Each entry says whether it
+    is available yet and where to view it — all scoped to this one contract."""
+    c = get_contract(contract_id)
+    if not c or c.get("type") != "Contract to Sell":
+        return {"error": f"No buyer contract found with id '{contract_id}'."}
+
+    stage = c.get("title_transfer_stage", "")
+    idx = _TITLE_STAGE_ORDER.index(stage) if stage in _TITLE_STAGE_ORDER else 0
+    p = title_pipeline(c)
+
+    docs = [{
+        "kind": "cts", "label": "Contract to Sell", "ref": c["id"],
+        "available": True, "url": f"/api/documents/{c['id']}",
+    }]
+    # Derive the title papers from the grounded record refs the pipeline built.
+    for g in p["grounded"]:
+        if g.startswith("eCAR"):
+            docs.append({"kind": "ecar", "label": "BIR eCAR · Certificate Authorizing Registration",
+                         "ref": g.replace("eCAR ", ""), "available": idx >= 1,
+                         "url": f"/api/buyer/{c['id']}/paper/ecar"})
+        elif g.startswith("RD receipt"):
+            docs.append({"kind": "rd", "label": "Registry of Deeds · lodgement receipt",
+                         "ref": g.replace("RD receipt ", ""), "available": idx >= 2,
+                         "url": f"/api/buyer/{c['id']}/paper/rd"})
+        elif g.startswith("TCT"):
+            docs.append({"kind": "tct", "label": "Transfer / Condominium Certificate of Title",
+                         "ref": g.replace("TCT No. ", ""), "available": idx >= 3,
+                         "url": f"/api/buyer/{c['id']}/paper/tct"})
+    return {"contract_id": c["id"], "documents": docs}
+
+
+# Fields the synthetic-document renderer needs, in one place.
+def buyer_paper_context(contract_id: str) -> dict | None:
+    c = get_contract(contract_id)
+    if not c or c.get("type") != "Contract to Sell":
+        return None
+    p = title_pipeline(c)
+    refs = {"ecar": "", "rd": "", "tct": (c.get("tct_number") or "").replace("TCT No. ", "")}
+    for g in p["grounded"]:
+        if g.startswith("eCAR"):
+            refs["ecar"] = g.replace("eCAR ", "")
+        elif g.startswith("RD receipt"):
+            refs["rd"] = g.replace("RD receipt ", "")
+    return {
+        "contract_id": c["id"], "buyer": c["counterparty"], "unit": c.get("unit"),
+        "project": c.get("project"), "effective_date": c.get("effective_date"),
+        "total_contract_price": c.get("total_contract_price"), "refs": refs,
+    }
