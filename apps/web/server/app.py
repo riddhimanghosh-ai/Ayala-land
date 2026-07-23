@@ -14,6 +14,8 @@ Run locally:  ./.venv/bin/uvicorn apps.web.server.app:app --reload --port 8000
 Then open:    http://localhost:8000/legal  /csd  /buyer
 """
 
+import json
+import re
 import sys
 import uuid
 from functools import lru_cache
@@ -35,12 +37,15 @@ from starlette.concurrency import run_in_threadpool
 from contract_agent import config
 from contract_agent.tools.alert_feed import get_alert_feed
 from contract_agent.tools.clauses import assess_risk, get_clauses
-from contract_agent.tools.contract_store import get_contract
+from contract_agent.tools.contract_store import all_contracts, get_contract
 from contract_agent.tools.docai import parse_with_document_ai
 from contract_agent.tools.extraction import extract_contract
 from contract_agent.tools.obligations import get_obligations
 from contract_agent.tools.playbook import playbook_review
 from contract_agent.tools.portfolio import TEAMS, portfolio_stats
+from contract_agent.tools.followups import (
+    clear_followup, list_followups, seed_followups, set_followup,
+)
 from contract_agent.tools.review_queue import (
     list_queue, resolve_item, seed_demo_queue, submit_for_review, update_draft,
 )
@@ -50,6 +55,7 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontends"
 
 app = FastAPI(title="Ayala Land Contract & Legal Agent")
 seed_demo_queue()
+seed_followups()
 
 # Persona framing prepended to the user's message. This is how the same agent
 # graph serves three different consoles with appropriately scoped behavior.
@@ -141,7 +147,13 @@ def _run_chat_sync(user_id: str, session_id: str | None, text: str) -> ChatRespo
                 })
             elif "function_response" in part:
                 fr = part["function_response"]
-                trace.append({"type": "tool_result", "agent": author, "tool": fr.get("name")})
+                trace.append({
+                    "type": "tool_result", "agent": author, "tool": fr.get("name"),
+                    # Captured so the buyer-scope guard can inspect what the
+                    # remote agent actually retrieved. Stripped before the
+                    # response is returned to an external (buyer) client.
+                    "data": fr.get("response"),
+                })
             elif part.get("text"):
                 answer_parts.append(part["text"])
 
@@ -153,22 +165,93 @@ def _run_chat_sync(user_id: str, session_id: str | None, text: str) -> ChatRespo
     )
 
 
+# ---- Buyer scope guard (hard, data-layer enforcement) --------------------
+#
+# The buyer portal is an EXTERNAL surface: a buyer must never receive any data
+# about another buyer's contract. The persona prompt asks the model to stay in
+# scope, but a prompt is not a security boundary. Because the agent runs on a
+# remote Agent Engine we cannot block a tool call mid-flight — but this server
+# sees the full trace (tool-call args + retrieved data) and the final answer
+# before returning them. So we enforce scope at the API boundary: if the
+# response references ANY contract other than the buyer's own, we refuse.
+
+_CONTRACT_ID_RE = re.compile(r"\b[A-Z]{3}-\d{4}-\d{4}\b")
+
+
+@lru_cache(maxsize=1)
+def _buyer_identities() -> dict[str, str]:
+    """Map every contract id -> counterparty (buyer) name, for leak detection."""
+    return {c["id"].upper(): (c.get("counterparty") or "") for c in all_contracts()}
+
+
+def _scan_blob(resp: "ChatResponse") -> str:
+    """Everything the buyer could observe or that fed the answer, as one string."""
+    parts = [resp.answer or ""]
+    for t in resp.trace:
+        if t.get("type") == "tool_call":
+            parts.append(json.dumps(t.get("args") or {}, default=str))
+        elif t.get("type") == "tool_result":
+            parts.append(json.dumps(t.get("data") or "", default=str))
+    return "\n".join(parts)
+
+
+def _buyer_scope_violation(authorized_id: str | None, resp: "ChatResponse") -> bool:
+    """True if the response touches or names any contract other than `authorized_id`."""
+    authorized_id = (authorized_id or "").strip().upper()
+    if not authorized_id:
+        return True  # buyer chat with no contract in scope — refuse outright
+    blob = _scan_blob(resp)
+
+    # 1) Any contract id other than the buyer's own.
+    if set(_CONTRACT_ID_RE.findall(blob.upper())) - {authorized_id}:
+        return True
+
+    # 2) Any other buyer's full name surfacing in what the buyer would see.
+    low = blob.lower()
+    for cid, name in _buyer_identities().items():
+        if cid == authorized_id or not name:
+            continue
+        if name.lower() in low:
+            return True
+    return False
+
+
 @app.post("/api/chat", response_model=ChatResponse)
 async def chat(req: ChatRequest):
-    user_id = f"{req.persona}_user"
     framing = PERSONA_CONTEXT.get(req.persona, "")
     if req.persona == "buyer":
+        # Isolate the remote session per contract so a buyer can never resume
+        # or inherit another buyer's conversation context.
+        user_id = f"buyer_{(req.contract_id or 'unknown').strip().lower()}"
         framing = framing.format(contract_id=req.contract_id or "UNKNOWN")
+    else:
+        user_id = f"{req.persona}_user"
     text = f"{framing}\n\n{req.message}" if framing else req.message
 
     try:
-        return await run_in_threadpool(_run_chat_sync, user_id, req.session_id, text)
+        resp = await run_in_threadpool(_run_chat_sync, user_id, req.session_id, text)
     except Exception as e:
         return ChatResponse(
             session_id=req.session_id or f"s_{uuid.uuid4().hex[:12]}",
             answer=f"⚠️ Could not reach the agent: {e}",
             trace=[], agents_used=[],
         )
+
+    # Hard scope enforcement for the external buyer surface.
+    if req.persona == "buyer":
+        if _buyer_scope_violation(req.contract_id, resp):
+            return ChatResponse(
+                session_id=resp.session_id,
+                answer=(
+                    f"I can only help with your own contract ({req.contract_id}). "
+                    "I'm not able to share any information about another buyer or property."
+                ),
+                trace=[], agents_used=resp.agents_used,
+            )
+        # Never expose the internal tool trace to an external buyer, even when clean.
+        resp.trace = []
+
+    return resp
 
 
 # ---- Console data endpoints (real contract data, no LLM required) ----
@@ -286,6 +369,36 @@ def api_buyer_detail(contract_id: str):
     return buyer_full_detail(contract_id)
 
 
+# ---- Follow-ups (CSD ticklers, surfaced in Alerts & Routing) ----
+
+class FollowupRequest(BaseModel):
+    contract_id: str
+    contract_title: str | None = None
+    due_date: str | None = None      # ISO yyyy-mm-dd
+    due_label: str | None = None     # human, e.g. "14 Aug"
+    reason: str | None = None
+    created_by: str | None = "Amicasa CSD"
+
+
+@app.get("/api/followups")
+def api_followups():
+    return {"followups": list_followups()}
+
+
+@app.post("/api/followups")
+def api_followup_set(req: FollowupRequest):
+    return set_followup(
+        req.contract_id, req.contract_title or req.contract_id,
+        req.due_date or "", req.due_label or "", req.reason or "",
+        req.created_by or "Amicasa CSD",
+    )
+
+
+@app.delete("/api/followups/{contract_id}")
+def api_followup_clear(contract_id: str):
+    return clear_followup(contract_id)
+
+
 # ---- Review / approval queue ----
 
 class ReviewSubmitRequest(BaseModel):
@@ -332,7 +445,8 @@ def api_demo_reset():
     'Reset demo' control so each walkthrough starts fresh with the original
     pending items, without restarting the server."""
     seed_demo_queue(force=True)
-    return {"ok": True, "items": len(list_queue())}
+    seed_followups(force=True)
+    return {"ok": True, "items": len(list_queue()), "followups": len(list_followups())}
 
 
 # ---- Serve the frontends ----
@@ -340,26 +454,36 @@ def api_demo_reset():
 # one app (console.html). /legal, /csd, /review all resolve to it and deep-link
 # to the right module via the URL hash. The Buyer portal stays a separate,
 # scoped surface (external persona — must never see other buyers' data).
+#
+# HTML is served no-store so browsers (and the console's embedded buyer iframe)
+# never render a stale copy after an edit/redeploy.
+_NO_STORE = {"Cache-Control": "no-store, must-revalidate"}
+
+
+def _html(name: str) -> FileResponse:
+    return FileResponse(FRONTEND_DIR / name, headers=_NO_STORE)
+
+
 @app.get("/")
 def index():
-    return FileResponse(FRONTEND_DIR / "console.html")
+    return _html("console.html")
 
 
 @app.get("/legal")
 def legal():
-    return FileResponse(FRONTEND_DIR / "console.html")
+    return _html("console.html")
 
 
 @app.get("/csd")
 def csd():
-    return FileResponse(FRONTEND_DIR / "console.html")
+    return _html("console.html")
 
 
 @app.get("/review")
 def review():
-    return FileResponse(FRONTEND_DIR / "console.html")
+    return _html("console.html")
 
 
 @app.get("/buyer")
 def buyer():
-    return FileResponse(FRONTEND_DIR / "buyer.html")
+    return _html("buyer.html")
