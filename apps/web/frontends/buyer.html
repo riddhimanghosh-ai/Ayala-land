@@ -142,11 +142,6 @@
   .btn.ghost { border-color: var(--rule); color: var(--muted); }
   .btn.ghost:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
   .btn.ghost.on { border-color: var(--blue); color: var(--blue); background: #eef4ff; }
-  .followup { margin-top: 12px; display: inline-flex; align-items: center; gap: 9px; border: 1px solid var(--blue); color: var(--blue); background: #f5f8ff; font-size: 12px; padding: 8px 12px; border-radius: 6px; line-height: 1.4; max-width: 100%; }
-  .followup .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); flex-shrink: 0; }
-  .followup b { font-weight: 600; }
-  .followup .fu-clear { margin-left: 4px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 11px; text-decoration: underline; cursor: pointer; flex-shrink: 0; }
-  .followup .fu-clear:hover { color: var(--warn); }
   .resolved { margin-top: 14px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--ok); color: var(--ok); font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; padding: 5px 10px; }
   .resolved .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
   .note { font-size: 11.5px; color: var(--muted-2); margin-top: 20px; }
@@ -297,10 +292,8 @@ function render(d){
     <div class="agent-note"><b>Agent note.</b> ${esc(p.agent_note)}</div>
     <div class="actions">
       <button class="btn primary" id="send-status-btn">Send status email to buyer · draft</button>
-      <button class="btn ghost" id="followup-btn">Set follow-up</button>
       <button class="btn ghost">Open Amicassa record</button>
     </div>
-    <div id="followup-note"></div>
     <div id="status-route"></div>
     ${p.resolved?`<div class="resolved"><span class="dot"></span>Resolved at level 1 · no escalation</div>`:''}`;
   document.getElementById('send-status-btn').addEventListener('click', sendStatusEmail);
@@ -311,73 +304,6 @@ function render(d){
     wrap.hidden = !open;
     traceToggle.setAttribute('aria-expanded', String(open));
   });
-  setupFollowup(d, p);
-}
-
-/* ---- Follow-up: a dated tickler for the CSD agent to re-check a stuck file.
-   Date is derived from where the file is blocked; stored server-side so it also
-   shows up in the staff console's Alerts & Routing screen. ---- */
-function followupPlan(p){
-  const note = (p.agent_note || '').toLowerCase();
-  let weeks = 3, why = 'Re-check the Registry of Deeds; nudge the buyer if the title has not been released.';
-  if (note.includes('ecar') || note.includes('bir')) {
-    weeks = 4; why = 'Chase the BIR eCAR; once released, move the file to the Registry of Deeds.';
-  } else if (note.includes('payment')) {
-    weeks = 6; why = 'Confirm full payment is posted, then start title processing.';
-  } else if (note.includes('released') || note.includes('no further action')) {
-    weeks = 2; why = "Confirm the owner's duplicate title was collected by the buyer.";
-  }
-  const dt = new Date(); dt.setDate(dt.getDate() + weeks * 7);
-  return {
-    due_label: dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
-    due_date: dt.toISOString().slice(0, 10),
-    reason: why,
-  };
-}
-
-async function setupFollowup(d, p){
-  const plan = followupPlan(p);
-  const btn = document.getElementById('followup-btn');
-  const box = document.getElementById('followup-note');
-  let current = null;
-
-  async function refresh(){
-    try {
-      const list = await fetch('/api/followups').then(r => r.json());
-      current = (list.followups || []).find(f => f.contract_id === d.contract_id) || null;
-    } catch (e) { current = null; }
-    paint();
-  }
-  function paint(){
-    if (current){
-      btn.textContent = 'Follow-up set · ' + current.due_label;
-      btn.classList.add('on');
-      box.innerHTML = `<div class="followup"><span class="dot"></span><span>Follow-up <b>${esc(current.due_label)}</b> — ${esc(current.reason)} · shows in Alerts &amp; Routing</span><button class="fu-clear" id="fu-clear">Clear</button></div>`;
-      document.getElementById('fu-clear').onclick = async () => {
-        await fetch('/api/followups/' + encodeURIComponent(d.contract_id), { method: 'DELETE' });
-        await refresh();
-      };
-    } else {
-      btn.textContent = 'Set follow-up · ' + plan.due_label;
-      btn.classList.remove('on');
-      box.innerHTML = '';
-    }
-  }
-  btn.onclick = async () => {
-    btn.disabled = true;
-    if (current){
-      await fetch('/api/followups/' + encodeURIComponent(d.contract_id), { method: 'DELETE' });
-    } else {
-      await fetch('/api/followups', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contract_id: d.contract_id,
-          contract_title: `${firstName(d.buyer)} · ${shortUnit(d.unit)}`,
-          due_date: plan.due_date, due_label: plan.due_label, reason: plan.reason,
-          created_by: 'Amicassa CSD' }) });
-    }
-    await refresh();
-    btn.disabled = false;
-  };
-  refresh();
 }
 
 function firstName(name){ const t=(name||'').split(/\s+/); return t.length>1 ? `${t[0].startsWith('Ms')||t[0].startsWith('Mr')?'':'Ms/Mr '}${t[t.length-1]}`.trim() : (name||'the buyer'); }

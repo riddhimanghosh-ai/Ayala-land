@@ -716,25 +716,8 @@
   .alert-tag[data-key="expiring"] .cdot { background: var(--muted); }
   .alert-tag[data-key="sla"] .cdot { background: var(--warn); }
   .alert-tag[data-key="obligation"] .cdot { background: var(--ink-2); }
-  .alert-tag[data-key="followups"] .cdot { background: var(--blue); }
   .alert-tag .tct { font-family: var(--f-mono); font-size: 10.5px; opacity: .65; }
   .alert-tag.on .tct { opacity: .85; }
-
-  /* Follow-ups block (Alerts & Routing) */
-  .followups-block { border: 1px solid #cfe0ff; border-radius: 8px; background: #f5f8ff; padding: 14px 16px; margin-bottom: 18px; }
-  .fu-blk-hd { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
-  .fu-blk-title { font-family: var(--f-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); font-weight: 600; }
-  .fu-blk-count { font-family: var(--f-mono); font-size: 11px; color: var(--blue); background: #fff; border: 1px solid #cfe0ff; border-radius: 999px; padding: 1px 9px; }
-  .fu-blk-note { font-size: 11.5px; color: var(--muted); margin-left: auto; }
-  .fu-list { display: flex; flex-direction: column; gap: 8px; }
-  .fu-card { display: grid; grid-template-columns: 62px 1fr auto; gap: 14px; align-items: center; background: #fff; border: 1px solid #e3ecff; border-radius: 7px; padding: 11px 13px; }
-  .fu-when { font-family: var(--f-mono); font-size: 13px; font-weight: 600; color: var(--blue); text-align: center; line-height: 1.2; }
-  .fu-when .wl { display: block; font-size: 8.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-2); font-weight: 400; margin-bottom: 2px; }
-  .fu-title { font-size: 13px; color: var(--ink); font-weight: 500; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .fu-reason { font-size: 12px; color: var(--ink-2); line-height: 1.45; margin-top: 3px; }
-  .fu-meta { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-2); margin-top: 4px; }
-  .fu-done { border: 1px solid var(--rule); background: var(--paper); color: var(--ink-2); font: inherit; font-size: 12px; font-weight: 500; padding: 7px 13px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
-  .fu-done:hover { border-color: var(--ok); color: var(--ok); background: #f0fbf5; }
   .section-hd, .section-lbl { margin-top: 30px; }
   table.grid tbody td { padding-top: 13px; padding-bottom: 13px; }
   table.grid tbody tr { transition: background 120ms ease; }
@@ -959,15 +942,6 @@
       <h1>Alerts &amp; routing</h1>
       <p class="ph-sub">The Renewal-Watcher monitors every date, milestone, and SLA across the portfolio. Each alert carries a drafted response you can edit and route to the right team.</p>
     </div>
-  </div>
-
-  <div class="followups-block" id="followups-block" style="display:none;">
-    <div class="fu-blk-hd">
-      <span class="fu-blk-title">Follow-ups</span>
-      <span class="fu-blk-count" id="fu-count"></span>
-      <span class="fu-blk-note">CSD ticklers — re-check these files on their due date</span>
-    </div>
-    <div class="fu-list" id="fu-list"></div>
   </div>
 
   <div class="alerts-hd">
@@ -1306,7 +1280,6 @@ document.querySelectorAll('.nav-item').forEach(tab => {
       if (sel.value) loadIngestion(sel.value, false);
     }
     if (tab.dataset.tab === 'buyers' && !buyersLoaded) { buyersLoaded = true; loadBuyers(); }
-    if (tab.dataset.tab === 'alerts') loadFollowups();
     if (tab.dataset.tab === 'obligations') loadObligations();
     if (tab.dataset.tab === 'buyerportal') {
       const f = document.getElementById('buyer-frame');
@@ -1348,7 +1321,6 @@ document.getElementById('reset-demo').addEventListener('click', async (e) => {
     document.querySelectorAll('.draft-toggle.routed').forEach(b => { b.classList.remove('routed'); b.textContent = 'Draft response'; });
     renderAlerts();
     rvLoadQueue();
-    loadFollowups();
     btn.innerHTML = '&#10003; Reset';
     setTimeout(() => { btn.innerHTML = label; btn.disabled = false; }, 1400);
   } catch (err) { btn.innerHTML = label; btn.disabled = false; }
@@ -1826,10 +1798,8 @@ fetch(`${API}/api/portfolio`).then(r => r.json()).then(p => populatePicker(p.con
 
 /* ================= SCREEN 03 — ALERTS ================= */
 let ALERTS = [];
-let FOLLOWUPS = [];
 let alertSev = 'all', alertQuery = '', alertTeam = '', alertType = '', alertKind = '', alertCat = 'all';
-// Category tag filters — kind keys match alert `a.kind`. (Follow-ups aren't a
-// filter: their block is always pinned at the top of the screen.)
+// Category tag filters — kind keys match alert `a.kind`.
 const ALERT_CATS = [
   { key: 'all',        label: 'All' },
   { key: 'renewal',    label: 'Renewal notice' },
@@ -2060,36 +2030,6 @@ function setAlertCat(cat) {
   renderAlertTags();
   renderAlerts();
 }
-
-/* ---- Follow-ups (CSD ticklers) surfaced at the top of Alerts & Routing ---- */
-async function loadFollowups() {
-  const block = document.getElementById('followups-block');
-  const list = document.getElementById('fu-list');
-  const count = document.getElementById('fu-count');
-  try { FOLLOWUPS = (await fetch(`${API}/api/followups`).then(r => r.json())).followups || []; } catch (e) { FOLLOWUPS = []; }
-  const items = FOLLOWUPS;
-  renderAlertTags();
-  // Always pinned at the top when there are ticklers, regardless of category.
-  if (!items.length) { block.style.display = 'none'; return; }
-  block.style.display = '';
-  count.textContent = `${items.length} open`;
-  list.innerHTML = items.map(f => `
-    <div class="fu-card">
-      <div class="fu-when"><span class="wl">Due</span>${esc(f.due_label || f.due_date || '—')}</div>
-      <div>
-        <div class="fu-title">${esc(f.contract_title || f.contract_id)}<span class="cite" data-cid="${esc(f.contract_id)}" title="Open ${esc(f.contract_id)} in Contract Detail">${esc(f.contract_id)}</span></div>
-        <div class="fu-reason">${esc(f.reason || '')}</div>
-        <div class="fu-meta">Set by ${esc(f.created_by || '—')}</div>
-      </div>
-      <button class="fu-done" data-cid="${esc(f.contract_id)}">Mark done</button>
-    </div>`).join('');
-  list.querySelectorAll('.fu-done').forEach(b => b.addEventListener('click', async () => {
-    b.disabled = true;
-    await fetch(`${API}/api/followups/${encodeURIComponent(b.dataset.cid)}`, { method: 'DELETE' });
-    loadFollowups();
-  }));
-}
-loadFollowups();
 
 /* ================= SCREEN — OBLIGATIONS (portfolio) ================= */
 let OBL_DATA = null, oblStatus = '', oblOwner = '', oblQuery = '', devSeverity = '';

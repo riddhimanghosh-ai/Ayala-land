@@ -43,9 +43,6 @@ from contract_agent.tools.extraction import extract_contract
 from contract_agent.tools.obligations import get_obligations
 from contract_agent.tools.playbook import playbook_review
 from contract_agent.tools.portfolio import TEAMS, portfolio_stats
-from contract_agent.tools.followups import (
-    clear_followup, list_followups, seed_followups, set_followup,
-)
 from contract_agent.tools.review_queue import (
     list_queue, resolve_item, seed_demo_queue, submit_for_review, update_draft,
 )
@@ -57,7 +54,6 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontends"
 
 app = FastAPI(title="Ayala Land Contract & Legal Agent")
 seed_demo_queue()
-seed_followups()
 
 # Persona framing prepended to the user's message. This is how the same agent
 # graph serves three different consoles with appropriately scoped behavior.
@@ -469,36 +465,6 @@ def api_buyer_paper(contract_id: str, kind: str):
     return HTMLResponse(html, headers=_NO_STORE)
 
 
-# ---- Follow-ups (CSD ticklers, surfaced in Alerts & Routing) ----
-
-class FollowupRequest(BaseModel):
-    contract_id: str
-    contract_title: str | None = None
-    due_date: str | None = None      # ISO yyyy-mm-dd
-    due_label: str | None = None     # human, e.g. "14 Aug"
-    reason: str | None = None
-    created_by: str | None = "Amicassa CSD"
-
-
-@app.get("/api/followups")
-def api_followups():
-    return {"followups": list_followups()}
-
-
-@app.post("/api/followups")
-def api_followup_set(req: FollowupRequest):
-    return set_followup(
-        req.contract_id, req.contract_title or req.contract_id,
-        req.due_date or "", req.due_label or "", req.reason or "",
-        req.created_by or "Amicassa CSD",
-    )
-
-
-@app.delete("/api/followups/{contract_id}")
-def api_followup_clear(contract_id: str):
-    return clear_followup(contract_id)
-
-
 # ---- Review / approval queue ----
 
 class ReviewSubmitRequest(BaseModel):
@@ -545,8 +511,7 @@ def api_demo_reset():
     'Reset demo' control so each walkthrough starts fresh with the original
     pending items, without restarting the server."""
     seed_demo_queue(force=True)
-    seed_followups(force=True)
-    return {"ok": True, "items": len(list_queue()), "followups": len(list_followups())}
+    return {"ok": True, "items": len(list_queue())}
 
 
 # ---- Serve the frontends ----
