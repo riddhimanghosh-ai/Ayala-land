@@ -1574,12 +1574,14 @@ async function loadIngestion(id, liveDocai) {
       <div class="rc-hd"><div class="rc-title">${esc(r.flag)}</div><span class="sev ${r.severity.toLowerCase()}">${r.severity}</span></div>
     </div>`).join('') : '<div style="color:var(--muted); font-size:13px;">No risk flags on this contract.</div>';
 
-  const oblList = (data.obligations && data.obligations.obligations) || [];
+  // Apply any in-session manual overrides set from the Obligations tab (see
+  // OBL_OVERRIDES) so this view doesn't show a stale/contradictory status.
+  const oblList = ((data.obligations && data.obligations.obligations) || []).map(o => withOblOverride(o, id));
   const STLABEL = { met: 'Met', 'due-soon': 'Due soon', overdue: 'Overdue', pending: 'In progress', upcoming: 'Upcoming' };
   const oblHtml = oblList.length ? oblList.map(o => `
     <div class="obl ${o.status}">
       <div class="odot"></div>
-      <div><div class="otext">${esc(o.text)}</div><div class="ometa">${esc(o.owner)}${o.due ? ` &middot; due ${o.due}` : ''} &middot; ${esc(o.basis)}</div></div>
+      <div><div class="otext">${esc(o.text)}</div><div class="ometa">${esc(o.owner)}${o.due ? ` &middot; due ${o.due}` : ''} &middot; ${esc(o.basis)}${o.manual_override ? ' &middot; <span style="color:var(--accent);">manually set</span>' : ''}</div></div>
       <div class="ostatus">${STLABEL[o.status] || o.status}</div>
     </div>`).join('') : '<div style="color:var(--muted); font-size:13px;">No tracked obligations.</div>';
 
@@ -2044,6 +2046,20 @@ function setAlertCat(cat) {
 let OBL_DATA = null, oblStatus = '', oblOwner = '', oblQuery = '', devSeverity = '';
 const OBL_STLABEL = { met: 'Met', 'due-soon': 'Due soon', overdue: 'Overdue', pending: 'In progress', upcoming: 'Upcoming' };
 const OBL_ORDER = { overdue: 0, 'due-soon': 1, pending: 2, upcoming: 3, met: 4 };
+// Manual status overrides — a client-side-only convenience so a user can
+// correct a status that looks wrong (the computed status is only as good as
+// the synthetic narrative fields it's derived from). Intentionally NOT
+// persisted anywhere: a browser refresh should return the demo to its
+// original, computed state rather than accumulate manual edits over time.
+const OBL_OVERRIDES = {};   // "<contract_id>::<basis>" -> { status, set_by }
+function oblKey(contractId, basis) { return `${contractId}::${basis}`; }
+function withOblOverride(o, contractId) {
+  const ov = OBL_OVERRIDES[oblKey(contractId, o.basis)];
+  return ov ? { ...o, status: ov.status, manual_override: true, override_set_by: ov.set_by } : o;
+}
+function effectiveObligations() {
+  return (OBL_DATA?.obligations || []).map(o => withOblOverride(o, o.contract_id));
+}
 
 function openContract(id) {
   ingestionLoaded = true;
@@ -2062,15 +2078,20 @@ function oblDaysBadge(due) {
   return `<span class="obl-days">${d}d left</span>`;
 }
 
+function updateOblStatRow() {
+  const effective = effectiveObligations();
+  const c = {};
+  effective.forEach(o => { c[o.status] = (c[o.status] || 0) + 1; });
+  document.getElementById('obl-stat-row').innerHTML = `
+    <div class="stat"><div class="label">Overdue</div><div class="value warn tnum">${c['overdue'] || 0}</div><div class="sub">Past due — needs action now</div></div>
+    <div class="stat"><div class="label">Due soon</div><div class="value tnum">${c['due-soon'] || 0}</div><div class="sub">Within 45 days</div></div>
+    <div class="stat"><div class="label">Playbook deviations</div><div class="value warn tnum">${OBL_DATA.deviations.length}</div><div class="sub">Off Ayala's standard position</div></div>
+    <div class="stat"><div class="label">Tracked obligations</div><div class="value tnum">${effective.length}</div><div class="sub">Across all contracts</div></div>`;
+}
 function loadObligations() {
   fetch(`${API}/api/obligations`).then(r => r.json()).then(d => {
     OBL_DATA = d;
-    const c = d.counts || {};
-    document.getElementById('obl-stat-row').innerHTML = `
-      <div class="stat"><div class="label">Overdue</div><div class="value warn tnum">${c['overdue'] || 0}</div><div class="sub">Past due — needs action now</div></div>
-      <div class="stat"><div class="label">Due soon</div><div class="value tnum">${c['due-soon'] || 0}</div><div class="sub">Within 45 days</div></div>
-      <div class="stat"><div class="label">Playbook deviations</div><div class="value warn tnum">${d.deviations.length}</div><div class="sub">Off Ayala's standard position</div></div>
-      <div class="stat"><div class="label">Tracked obligations</div><div class="value tnum">${d.obligations.length}</div><div class="sub">Across all contracts</div></div>`;
+    updateOblStatRow();
     const ownerSel = document.getElementById('obl-owner');
     if (ownerSel.options.length <= 1) {
       const owners = Array.from(new Set(d.obligations.map(o => o.owner))).sort();
@@ -2083,7 +2104,7 @@ function renderOblChips() {
   // Counts are computed over the owner/search-filtered set (not the status
   // filter) so each chip always shows how many it would reveal.
   const q = oblQuery.trim().toLowerCase();
-  const base = OBL_DATA.obligations.filter(o =>
+  const base = effectiveObligations().filter(o =>
     (!oblOwner || o.owner === oblOwner) &&
     (!q || [o.text, o.owner, o.contract_id, o.contract_title].some(v => (v||'').toLowerCase().includes(q))));
   const counts = {};
@@ -2102,7 +2123,7 @@ function renderObl() {
   if (!OBL_DATA) return;
   renderOblChips();
   const q = oblQuery.trim().toLowerCase();
-  const rows = OBL_DATA.obligations.filter(o =>
+  const rows = effectiveObligations().filter(o =>
     (!oblStatus || o.status === oblStatus) &&
     (!oblOwner || o.owner === oblOwner) &&
     (!q || [o.text, o.owner, o.contract_id, o.contract_title].some(v => (v||'').toLowerCase().includes(q))));
@@ -2137,41 +2158,32 @@ function renderObl() {
     tr.addEventListener('click', () => openContract(tr.dataset.cid)));
   document.querySelectorAll('#obl-list .obl-status-select').forEach(sel => {
     sel.addEventListener('click', e => e.stopPropagation());
-    sel.addEventListener('change', async e => {
+    sel.addEventListener('change', e => {
       e.stopPropagation();
       const tr = sel.closest('tr');
-      await setObligationStatus(tr.dataset.cid, tr.dataset.basis, sel.value);
+      setObligationStatus(tr.dataset.cid, tr.dataset.basis, sel.value);
     });
   });
   document.querySelectorAll('#obl-list .obl-manual-badge').forEach(b => {
-    b.addEventListener('click', async e => {
+    b.addEventListener('click', e => {
       e.stopPropagation();
       const tr = b.closest('tr');
-      await clearObligationOverride(tr.dataset.cid, tr.dataset.basis);
+      clearObligationOverride(tr.dataset.cid, tr.dataset.basis);
     });
   });
 }
 
-// Manual status overrides — the computed status is only as good as the
-// synthetic data it's derived from (see obligations.py), so a user can
-// correct it directly. Persisted server-side; wins over the computed value.
-async function setObligationStatus(contractId, basis, status) {
-  try {
-    await fetch(`${API}/api/obligations/override`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contract_id: contractId, basis, status }),
-    });
-  } finally {
-    loadObligations();
-  }
+// Manual status overrides — client-side only (see OBL_OVERRIDES above), so a
+// browser refresh always returns the demo to its original, computed state.
+function setObligationStatus(contractId, basis, status) {
+  OBL_OVERRIDES[oblKey(contractId, basis)] = { status, set_by: 'Legal' };
+  updateOblStatRow();
+  renderObl();
 }
-async function clearObligationOverride(contractId, basis) {
-  try {
-    await fetch(`${API}/api/obligations/override?contract_id=${encodeURIComponent(contractId)}&basis=${encodeURIComponent(basis)}`,
-      { method: 'DELETE' });
-  } finally {
-    loadObligations();
-  }
+function clearObligationOverride(contractId, basis) {
+  delete OBL_OVERRIDES[oblKey(contractId, basis)];
+  updateOblStatRow();
+  renderObl();
 }
 function renderDev() {
   if (!OBL_DATA) return;

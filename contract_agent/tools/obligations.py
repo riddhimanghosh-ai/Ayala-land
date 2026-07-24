@@ -18,7 +18,6 @@ from datetime import date
 
 from contract_agent.config import DEMO_TODAY
 from contract_agent.tools.contract_store import get_contract
-from contract_agent.tools.obligation_overrides import get_override
 
 _TODAY = date.fromisoformat(DEMO_TODAY)
 
@@ -141,16 +140,6 @@ def get_obligations(contract_id: str) -> dict:
         "owner": "Data Protection Officer", "due": None, "status": "met",
         "basis": "Art. — Data Privacy",
     })
-
-    # Manual overrides win over the computed status — the computed status is
-    # only as good as the synthetic narrative fields it's derived from, so a
-    # user can correct it directly (see obligation_overrides.py).
-    for o in obs:
-        override = get_override(contract_id, o["basis"])
-        if override:
-            o["status"] = override["status"]
-            o["manual_override"] = True
-            o["override_set_by"] = override["set_by"]
 
     order = {"overdue": 0, "due-soon": 1, "pending": 2, "upcoming": 3, "met": 4}
     obs.sort(key=lambda o: order.get(o["status"], 5))

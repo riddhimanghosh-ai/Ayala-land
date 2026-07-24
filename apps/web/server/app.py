@@ -41,9 +41,6 @@ from contract_agent.tools.contract_store import all_contracts, get_contract
 from contract_agent.tools.docai import parse_with_document_ai
 from contract_agent.tools.extraction import extract_contract
 from contract_agent.tools.obligations import get_obligations
-from contract_agent.tools.obligation_overrides import (
-    STATUS_OPTIONS, clear_override, set_override,
-)
 from contract_agent.tools.playbook import playbook_review
 from contract_agent.tools.portfolio import TEAMS, portfolio_stats
 from contract_agent.tools.review_queue import (
@@ -294,27 +291,6 @@ def api_obligations():
         "deviations": deviations,
         "counts": dict(Counter(o["status"] for o in obligations)),
     }
-
-
-class ObligationOverrideRequest(BaseModel):
-    contract_id: str
-    basis: str    # identifies which obligation on the contract, e.g. "Art. 3 — Title Transfer"
-    status: str   # one of STATUS_OPTIONS
-
-
-@app.get("/api/obligations/status-options")
-def api_obligation_status_options():
-    return {"options": STATUS_OPTIONS}
-
-
-@app.post("/api/obligations/override")
-def api_obligation_override_set(req: ObligationOverrideRequest):
-    return set_override(req.contract_id, req.basis, req.status)
-
-
-@app.delete("/api/obligations/override")
-def api_obligation_override_clear(contract_id: str, basis: str):
-    return clear_override(contract_id, basis)
 
 
 @lru_cache(maxsize=64)
