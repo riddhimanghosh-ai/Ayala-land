@@ -43,8 +43,10 @@ from contract_agent.tools.extraction import extract_contract
 from contract_agent.tools.obligations import get_obligations
 from contract_agent.tools.playbook import playbook_review
 from contract_agent.tools.portfolio import TEAMS, portfolio_stats
+from contract_agent.tools.mailer import MailerNotConfigured, is_configured as is_mailer_configured, send_email
 from contract_agent.tools.review_queue import (
-    list_queue, resolve_item, seed_demo_queue, submit_for_review, update_draft,
+    get_item, list_queue, mark_sent, resolve_item, seed_demo_queue,
+    submit_for_review, update_fields,
 )
 from contract_agent.tools.titles import (
     all_buyer_contracts, buyer_documents, buyer_full_detail, buyer_paper_context,
@@ -470,29 +472,36 @@ def api_buyer_paper(contract_id: str, kind: str):
 class ReviewSubmitRequest(BaseModel):
     contract_id: str
     contract_title: str
-    draft_text: str
     team: str
+    to: str = ""
+    cc: str = ""
+    subject: str = ""
+    body: str = ""
     requested_by: str = "Amicassa / Post-Sales"
 
 
 class ReviewActionRequest(BaseModel):
-    action: str  # "approve_send" | "request_edits"
+    action: str  # "request_edits" — "approve_send" now goes through /send
 
 
 class ReviewEditRequest(BaseModel):
-    draft_text: str
+    to: str | None = None
+    cc: str | None = None
+    subject: str | None = None
+    body: str | None = None
 
 
 @app.post("/api/review/submit")
 def api_review_submit(req: ReviewSubmitRequest):
     return submit_for_review(
-        req.contract_id, req.contract_title, req.draft_text, req.team, req.requested_by
+        req.contract_id, req.contract_title, req.team,
+        req.to, req.cc, req.subject, req.body, req.requested_by,
     )
 
 
 @app.get("/api/review/queue")
 def api_review_queue(team: str | None = None):
-    return {"teams": TEAMS, "items": list_queue(team)}
+    return {"teams": TEAMS, "items": list_queue(team), "gmail_configured": is_mailer_configured()}
 
 
 @app.post("/api/review/{item_id}/action")
@@ -502,7 +511,27 @@ def api_review_action(item_id: str, req: ReviewActionRequest):
 
 @app.post("/api/review/{item_id}/edit")
 def api_review_edit(item_id: str, req: ReviewEditRequest):
-    return update_draft(item_id, req.draft_text)
+    return update_fields(item_id, to=req.to, cc=req.cc, subject=req.subject, body=req.body)
+
+
+@app.post("/api/review/{item_id}/send")
+def api_review_send(item_id: str):
+    """Approve & send, for real — sends the item's current To/Cc/Subject/body
+    via Gmail SMTP and only marks the item 'sent' if the send actually
+    succeeds, so a failed send leaves it pending (and unedited) for retry."""
+    item = get_item(item_id)
+    if not item:
+        return {"error": f"No review item found with id '{item_id}'."}
+    if item["status"] != "pending":
+        return {"error": "Only pending items can be sent."}
+    try:
+        result = send_email(item["to"], item["cc"], item["subject"], item["body"])
+    except MailerNotConfigured as e:
+        return {"error": str(e)}
+    except Exception as e:  # smtplib errors, bad recipients, network issues, etc.
+        return {"error": f"Send failed: {e}"}
+    updated = mark_sent(item_id, "gmail_smtp")
+    return {**updated, "send_result": result}
 
 
 @app.post("/api/demo/reset")

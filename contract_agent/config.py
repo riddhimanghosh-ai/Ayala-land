@@ -39,3 +39,12 @@ AGENT_ENGINE_RESOURCE_NAME = os.getenv("AGENT_ENGINE_RESOURCE_NAME", "")
 # The demo's "current date" — pinned so renewal math is reproducible.
 # Matches DEMO_TODAY in data/generate_contracts.py.
 DEMO_TODAY = os.getenv("DEMO_TODAY", "2026-07-22")
+
+# --- Gmail sending (Review Queue "Approve & send") ---
+# SMTP + a Gmail "App Password" (myaccount.google.com/apppasswords, requires
+# 2-Step Verification). Gmail enforces that the SMTP "From" matches this
+# authenticated address (or one of its verified "Send mail as" aliases) — it
+# will rewrite or reject an arbitrary spoofed From, regardless of what a user
+# types in the UI. Leave unset to keep sending disabled.
+GMAIL_ADDRESS = os.getenv("GMAIL_ADDRESS", "")
+GMAIL_APP_PASSWORD = os.getenv("GMAIL_APP_PASSWORD", "")

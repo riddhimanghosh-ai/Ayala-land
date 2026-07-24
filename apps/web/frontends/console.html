@@ -511,7 +511,22 @@
   .rc-r-status.sent { color: var(--ok); border-color: var(--ok); }
   .rc-r-status.needs_edits { color: var(--warn); border-color: var(--warn); }
   .rc-r-draft { background: var(--paper-2); border: 1px solid var(--rule); padding: 14px 16px; font-size: 13.5px; line-height: 1.6; color: var(--ink-2); white-space: pre-wrap; margin: 10px 0; }
-  .rc-r-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .rc-r-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  .rc-r-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin: 12px 0; }
+  .rc-r-field { display: flex; flex-direction: column; gap: 3px; }
+  .rc-r-field.full { grid-column: 1 / -1; }
+  .rc-r-field label { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-2); }
+  .rc-r-field input { border: 1px solid var(--rule); background: var(--paper); padding: 7px 9px; font-size: 13px; font-family: var(--f-display); color: var(--ink); outline: none; }
+  .rc-r-field input:focus { border-color: var(--accent); }
+  .rc-r-field input:read-only { background: var(--paper-2); color: var(--muted); }
+  .rc-r-send-note { font-size: 12px; color: var(--muted); font-style: italic; }
+  .rc-r-send-error { font-size: 12.5px; color: var(--warn); }
+  .btn.confirm { background: var(--warn); border-color: var(--warn); color: #fff; }
+  .btn.confirm:hover { background: #a5271d; border-color: #a5271d; }
+  .gmail-chip { display: inline-flex; align-items: center; gap: 7px; font-family: var(--f-mono); font-size: 11px; letter-spacing: .04em; padding: 5px 11px; border: 1px solid var(--rule); margin: 10px 0 4px; }
+  .gmail-chip .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .gmail-chip.on { color: var(--ok); border-color: var(--ok); } .gmail-chip.on .dot { background: var(--ok); }
+  .gmail-chip.off { color: var(--warn); border-color: var(--warn); } .gmail-chip.off .dot { background: var(--warn); }
   .empty { color: var(--muted); font-size: 13.5px; font-style: italic; padding: 20px 0; }
   .section-lbl { font-family: var(--f-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 28px 0 12px; padding-top: 18px; border-top: 1px solid var(--rule); }
 
@@ -1211,9 +1226,10 @@
     <div>
       <div class="ph-eyebrow">Review Queue</div>
       <h1>Review queue</h1>
-      <p class="ph-sub">Drafted communications routed from Alerts or Ask land here. Pick a team, then approve &amp; send, request edits, or edit the draft in place — nothing goes out until approved.</p>
+      <p class="ph-sub">Drafted communications routed from Alerts or Ask land here. Pick a team, edit To/Cc/Subject/body if needed, then approve &amp; send, request edits, or edit the draft in place — nothing goes out until approved.</p>
     </div>
   </div>
+  <div id="gmail-chip"></div>
 
   <div class="team-picker"><span class="lbl">Viewing as</span><div id="team-buttons"></div></div>
   <div style="margin: 4px 0 8px;">
@@ -1830,9 +1846,10 @@ function teamSelect(id, selected) {
 }
 function routeTeamFor(id, fallback) { return ROUTE_TEAM[id] || fallback; }
 
+// Body only — To/Cc/Subject are real structured fields now (see
+// routeToReview) and shown/edited separately, not duplicated into the body.
 function flattenDraft(d) {
-  return `**To:** ${d.to}\n**Cc:** ${d.cc}\n**Subject:** ${d.subject}\n`
-    + `**Grounded in:** ${(d.grounded_in||[]).join(', ')}\n\n${d.body}`;
+  return `${d.body}\n\n**Grounded in:** ${(d.grounded_in||[]).join(', ')}`;
 }
 
 function renderAlerts() {
@@ -1974,7 +1991,8 @@ async function routeToReview(id) {
   try {
     const item = await fetch('/api/review/submit', { method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({
-        contract_id: id, contract_title: a.title, draft_text: DRAFTS[id], team,
+        contract_id: id, contract_title: a.title, team,
+        to: a.draft.to, cc: a.draft.cc, subject: a.draft.subject, body: DRAFTS[id],
       }) }).then(r => r.json());
     ROUTED[id] = true;
     row.innerHTML = `<span class="route-status sent"><span class="rdot"></span>Routed to ${esc(item.team_label)} &middot; pending their review</span>
@@ -2322,7 +2340,8 @@ async function routeChatAnswer(turnId, cid, answer) {
     const item = await fetch('/api/review/submit', { method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({
         contract_id: cid || 'Q&A', contract_title: cid ? `Q&A draft · ${cid}` : 'Q&A draft response',
-        draft_text: answer, team,
+        team, subject: cid ? `Re: ${cid}` : 'Q&A draft response', body: answer,
+        // No recipient known from a raw Q&A answer — reviewer fills in To/Cc on the Review screen.
       }) }).then(r => r.json());
     row.innerHTML = `<span class="route-status sent"><span class="rdot"></span>Routed to ${esc(item.team_label)} &middot; pending review</span>
       <a href="/review" target="_blank" class="doc-link" style="margin-left:6px;">Open Review Queue &#8599;</a>`;
@@ -2482,14 +2501,27 @@ function showBuyerDetail(id) {
     document.getElementById('detail-email').addEventListener('click', () => routeStatusEmail(d));
   });
 }
+// Synthetic placeholder address (no real buyer email on file in this demo)
+// — same "firstname.lastname@email.com" convention used server-side in
+// tools/drafts.py. A reviewer must replace this with a real address before
+// actually sending.
+function guessBuyerEmail(name) {
+  const tokens = (name || '').split(/\s+/).filter(Boolean);
+  if (tokens.length < 2) return '';
+  return `${tokens[0].toLowerCase()}.${tokens[tokens.length - 1].toLowerCase()}@email.com`;
+}
 async function routeStatusEmail(d) {
   const p = d.pipeline;
   const box = document.getElementById('detail-route');
   box.innerHTML = `<span class="route-status pending">Drafting &amp; routing to Legal…</span>`;
-  const draft = `**To:** ${esc(d.buyer)} (buyer, ${d.contract_id})\n**Subject:** Title transfer status — ${esc(d.unit || '')}\n\nDear ${esc(d.buyer)},\n\n${p.agent_note}\n\nWe will proactively update you at each milestone.\n\nAmicassa Customer Service.`;
+  const body = `Dear ${esc(d.buyer)},\n\n${p.agent_note}\n\nWe will proactively update you at each milestone.\n\nAmicassa Customer Service.`;
   try {
     const item = await fetch('/api/review/submit', { method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ contract_id: d.contract_id, contract_title: `Buyer status · ${d.contract_id}`, draft_text: draft, team: 'legal', requested_by: 'Amicassa CSD' }) }).then(r => r.json());
+      body: JSON.stringify({
+        contract_id: d.contract_id, contract_title: `Buyer status · ${d.contract_id}`,
+        team: 'legal', requested_by: 'Amicassa CSD',
+        to: guessBuyerEmail(d.buyer), subject: `Title transfer status — ${d.unit || ''}`, body,
+      }) }).then(r => r.json());
     box.innerHTML = `<span class="route-status sent"><span class="rdot"></span>Routed to ${esc(item.team_label)} · pending review</span>
       <a href="#review" onclick="goTab('review')" class="doc-link" style="margin-left:6px;">Open Review Queue &#8599;</a>`;
   } catch (e) { box.innerHTML = `<span class="route-status" style="color:var(--warn)">Could not route.</span>`; }
@@ -2537,8 +2569,13 @@ function rvTimeAgo(iso) {
   const h = Math.round(m / 60);
   return h < 24 ? `${h}h ago` : `${Math.round(h/24)}d ago`;
 }
+let RV_GMAIL_CONFIGURED = false;
 async function rvLoadQueue() {
   const data = await fetch(`${API}/api/review/queue`).then(r => r.json());
+  RV_GMAIL_CONFIGURED = !!data.gmail_configured;
+  document.getElementById('gmail-chip').innerHTML = RV_GMAIL_CONFIGURED
+    ? `<span class="gmail-chip on"><span class="dot"></span>Gmail connected — sending is live</span>`
+    : `<span class="gmail-chip off"><span class="dot"></span>Gmail not configured — add GMAIL_ADDRESS / GMAIL_APP_PASSWORD to .env to enable real sending</span>`;
   const teams = data.teams;
   const counts = {}; RV_TEAM_ORDER.forEach(t => counts[t] = data.items.filter(i => i.team === t && i.status === 'pending').length);
   document.getElementById('team-buttons').innerHTML = RV_TEAM_ORDER.map(t => `
@@ -2555,35 +2592,51 @@ async function rvLoadQueue() {
 }
 function rvRender() {
   const q = rvQuery.trim().toLowerCase();
-  const shown = q ? rvItemsAll.filter(i => [i.contract_id, i.contract_title, i.draft_text].some(v => (v||'').toLowerCase().includes(q))) : rvItemsAll;
+  const shown = q ? rvItemsAll.filter(i => [i.contract_id, i.contract_title, i.to, i.cc, i.subject, i.body].some(v => (v||'').toLowerCase().includes(q))) : rvItemsAll;
   const pending = shown.filter(i => i.status === 'pending');
   const resolved = shown.filter(i => i.status !== 'pending');
   document.getElementById('pending-hd').textContent = `Pending your review (${pending.length})`;
   document.getElementById('pending-list').innerHTML = pending.length ? pending.map(rvCard).join('') : '<div class="empty">Nothing waiting on this team right now.</div>';
   document.getElementById('resolved-list').innerHTML = resolved.length ? resolved.map(rvCard).join('') : '<div class="empty">No resolved items yet.</div>';
-  document.querySelectorAll('.rv-approve').forEach(b => b.addEventListener('click', () => rvAct(b.dataset.id, 'approve_send')));
+  document.querySelectorAll('.rv-approve').forEach(b => b.addEventListener('click', () => rvEnterConfirmSend(b.dataset.id)));
   document.querySelectorAll('.rv-edits').forEach(b => b.addEventListener('click', () => rvAct(b.dataset.id, 'request_edits')));
   document.querySelectorAll('.rv-edit').forEach(b => b.addEventListener('click', () => rvEnterEdit(b.dataset.id)));
+  document.querySelectorAll('.rc-r-field input[data-field]').forEach(inp => {
+    inp.addEventListener('blur', () => rvSaveField(inp.dataset.id, inp.dataset.field, inp.value));
+  });
 }
 function rvCard(i) {
   const statusLabel = { pending: 'Pending', sent: 'Sent', needs_edits: 'Needs edits' }[i.status];
+  const editable = i.status === 'pending';
+  const fieldsHtml = `
+    <div class="rc-r-fields">
+      <div class="rc-r-field"><label>To</label><input data-id="${i.id}" data-field="to" value="${esc(i.to)}" ${editable?'':'readonly'} /></div>
+      <div class="rc-r-field"><label>Cc</label><input data-id="${i.id}" data-field="cc" value="${esc(i.cc)}" ${editable?'':'readonly'} /></div>
+      <div class="rc-r-field full"><label>Subject</label><input data-id="${i.id}" data-field="subject" value="${esc(i.subject)}" ${editable?'':'readonly'} /></div>
+    </div>`;
   return `<div class="review-card ${i.status}" data-card="${i.id}">
     <div class="rc-top">
       <div><div class="rc-r-title">${esc(i.contract_title)}</div>
         <div class="rc-r-meta">${esc(i.contract_id)} &middot; requested by ${esc(i.requested_by)} &middot; ${rvTimeAgo(i.submitted_at)}</div></div>
       <span class="rc-r-status ${i.status}">${statusLabel}</span>
     </div>
-    <div class="rc-r-draft" id="rv-draft-${i.id}">${rvFmt(i.draft_text)}</div>
+    ${fieldsHtml}
+    <div class="rc-r-draft" id="rv-draft-${i.id}">${rvFmt(i.body)}</div>
     ${i.status === 'pending' ? `<div class="rc-r-actions" id="rv-actions-${i.id}">
         <button class="btn primary rv-approve" data-id="${i.id}">Approve &amp; send</button>
         <button class="btn ghost rv-edits" data-id="${i.id}">Request edits</button>
         <button class="btn ghost rv-edit" data-id="${i.id}">Edit draft</button>
-      </div>` : `<div class="rc-r-meta">Resolved ${rvTimeAgo(i.resolved_at)}</div>`}
+      </div>` : `<div class="rc-r-meta">Resolved ${rvTimeAgo(i.resolved_at)}${i.sent_via ? ` &middot; sent via ${esc(i.sent_via)}` : ''}</div>`}
   </div>`;
+}
+async function rvSaveField(id, field, value) {
+  await fetch(`${API}/api/review/${id}/edit`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ [field]: value }) });
+  const item = rvItemsAll.find(i => i.id === id);
+  if (item) item[field] = value;
 }
 function rvEnterEdit(id) {
   const item = rvItemsAll.find(x => x.id === id); if (!item) return;
-  document.getElementById(`rv-draft-${id}`).outerHTML = `<textarea class="draft-edit" id="rv-editbox-${id}">${esc(item.draft_text)}</textarea>`;
+  document.getElementById(`rv-draft-${id}`).outerHTML = `<textarea class="draft-edit" id="rv-editbox-${id}">${esc(item.body)}</textarea>`;
   document.getElementById(`rv-actions-${id}`).innerHTML = `
     <button class="btn primary rv-save" data-id="${id}">Save changes</button>
     <button class="btn ghost rv-cancel" data-id="${id}">Cancel</button>`;
@@ -2592,8 +2645,38 @@ function rvEnterEdit(id) {
 }
 async function rvSave(id) {
   const text = document.getElementById(`rv-editbox-${id}`).value;
-  await fetch(`${API}/api/review/${id}/edit`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ draft_text: text }) });
+  await fetch(`${API}/api/review/${id}/edit`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ body: text }) });
   rvLoadQueue();
+}
+// "Approve & send" is a two-step confirmation — deliberate guard against a
+// misclick during a live demo actually emailing someone.
+function rvEnterConfirmSend(id) {
+  const item = rvItemsAll.find(x => x.id === id); if (!item) return;
+  const box = document.getElementById(`rv-actions-${id}`);
+  box.innerHTML = `
+    <button class="btn confirm rv-confirm-send" data-id="${id}">Confirm send to ${esc(item.to || '(no recipient)')}</button>
+    <button class="btn ghost rv-cancel-send" data-id="${id}">Cancel</button>
+    <span class="rc-r-send-note">${RV_GMAIL_CONFIGURED ? 'This sends a real email.' : 'Gmail is not configured — this will show an error.'}</span>`;
+  box.querySelector('.rv-confirm-send').addEventListener('click', () => rvDoSend(id));
+  box.querySelector('.rv-cancel-send').addEventListener('click', () => rvLoadQueue());
+}
+async function rvDoSend(id) {
+  const box = document.getElementById(`rv-actions-${id}`);
+  box.innerHTML = `<span class="rc-r-send-note">Sending…</span>`;
+  try {
+    const res = await fetch(`${API}/api/review/${id}/send`, { method: 'POST' }).then(r => r.json());
+    if (res.error) {
+      box.innerHTML = `<span class="rc-r-send-error">${esc(res.error)}</span>
+        <button class="btn ghost rv-retry-send" data-id="${id}">Try again</button>`;
+      box.querySelector('.rv-retry-send').addEventListener('click', () => rvEnterConfirmSend(id));
+      return;
+    }
+    rvLoadQueue();
+  } catch (e) {
+    box.innerHTML = `<span class="rc-r-send-error">Could not reach the server — is it running?</span>
+      <button class="btn ghost rv-retry-send" data-id="${id}">Try again</button>`;
+    box.querySelector('.rv-retry-send').addEventListener('click', () => rvEnterConfirmSend(id));
+  }
 }
 async function rvAct(id, action) {
   await fetch(`${API}/api/review/${id}/action`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ action }) });
