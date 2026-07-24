@@ -1,7 +1,7 @@
 """
 Tools for the Title-Status agent — post-sales title & turnover tracking.
 
-This is what powers the buyer-facing portal and the Amicasa CSD console:
+This is what powers the buyer-facing portal and the Amicassa CSD console:
 'where is my title', 'is my unit turned over', 'what's my payment status'.
 """
 
@@ -17,14 +17,14 @@ _DEMO_TODAY = date.fromisoformat(DEMO_TODAY)
 
 # The full internal title-transfer pipeline, by group-company system. Each step
 # "completes" once the contract reaches the given stage index (see
-# _TITLE_STAGE_ORDER). This drives the Amicasa CSD full-trace view; the buyer
+# _TITLE_STAGE_ORDER). This drives the Amicassa CSD full-trace view; the buyer
 # sees a simplified subset.
 _PIPELINE_STEPS = [
     ("Reservation & booking", "Avida Sales", 0),
-    ("Contract to Sell executed", "Amicasa · Docs", 0),
-    ("Full payment posted", "Amicasa · B&C", 1),
-    ("Deed of Absolute Sale executed & notarized", "Amicasa · Docs", 1),
-    ("CGT & DST paid", "Amicasa · Taxes", 1),
+    ("Contract to Sell executed", "Amicassa · Docs", 0),
+    ("Full payment posted", "Amicassa · B&C", 1),
+    ("Deed of Absolute Sale executed & notarized", "Amicassa · Docs", 1),
+    ("CGT & DST paid", "Amicassa · Taxes", 1),
     ("Certificate Authorizing Registration issued", "BIR RDO", 2),
     ("Lodged for CCT issuance", "Registry of Deeds", 3),
     ("CCT release & annotation", "Registry of Deeds", 3),

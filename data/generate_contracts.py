@@ -63,7 +63,7 @@ CONTRACTS = [
         "key_clauses": [
             ("Cancellation & Refund", "Buyer with at least two (2) years of installments is entitled to a grace period and 50% cash surrender value per RA 6552."),
             ("Turnover Obligations", "Seller shall deliver the unit within the committed turnover quarter, subject to a 6-month grace period."),
-            ("Title Transfer", "Seller, through Amicasa Process Solutions, shall process the transfer of title within 12 months of full payment."),
+            ("Title Transfer", "Seller, through Amicassa Process Solutions, shall process the transfer of title within 12 months of full payment."),
         ],
         "risk_flags": ["Title transfer exceeding standard 12-month SLA window"],
     },
@@ -144,7 +144,7 @@ CONTRACTS = [
         "governing_law": "Republic of the Philippines",
         "key_clauses": [
             ("In-House Financing", "Interest at 9.5% per annum on the financed balance; repriced every 12 months."),
-            ("Title Transfer", "Transfer of title to be completed within 12 months of full payment through Amicasa Process Solutions."),
+            ("Title Transfer", "Transfer of title to be completed within 12 months of full payment through Amicassa Process Solutions."),
         ],
         "risk_flags": ["Payment nearly complete — trigger title-transfer workflow soon"],
     },

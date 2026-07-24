@@ -56,8 +56,8 @@ def get_obligations(contract_id: str) -> dict:
         title_met = stage == "Complete"
         title_overdue = "exceeding" in flags or "past" in flags
         obs.append({
-            "text": "Seller (through Amicasa) shall transfer title within 12 months of full payment.",
-            "owner": "Amicasa · Title Team", "due": c.get("next_payment_due"),
+            "text": "Seller (through Amicassa) shall transfer title within 12 months of full payment.",
+            "owner": "Amicassa · Title Team", "due": c.get("next_payment_due"),
             "status": _status(None, met=title_met, overdue=title_overdue),
             "basis": "Art. 3 — Title Transfer",
         })

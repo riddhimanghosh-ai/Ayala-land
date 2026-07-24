@@ -12,7 +12,7 @@ title_agent = LlmAgent(
     description=(
         "Handles post-sales buyer questions: title-transfer stage, unit "
         "turnover, and amortization status for a Contract to Sell. Powers the "
-        "buyer portal and Amicasa CSD console."
+        "buyer portal and Amicassa CSD console."
     ),
     instruction=TITLE_INSTRUCTION,
     tools=[get_title_status, find_buyer_contracts],

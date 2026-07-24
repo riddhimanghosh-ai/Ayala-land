@@ -6,9 +6,9 @@ _A presenter's guide: the narrative arc, who does what, and how it works underne
 
 ## 1. The Storyline
 
-**The problem, in one sentence:** Ayala Land runs 30+ active projects and thousands of vendor, tenant, construction, and buyer contracts through a fragmented mix of spreadsheets, email, and manual tracking via Amicasa — and real money and legal exposure hide in that fragmentation. A lease can silently auto-renew for five years because nobody caught a 180-day notice window. A vendor's SLA can breach for a full quarter before anyone notices. A homebuyer can sit past the standard 12-month title-transfer SLA with zero visibility into why.
+**The problem, in one sentence:** Ayala Land runs 30+ active projects and thousands of vendor, tenant, construction, and buyer contracts through a fragmented mix of spreadsheets, email, and manual tracking via Amicassa — and real money and legal exposure hide in that fragmentation. A lease can silently auto-renew for five years because nobody caught a 180-day notice window. A vendor's SLA can breach for a full quarter before anyone notices. A homebuyer can sit past the standard 12-month title-transfer SLA with zero visibility into why.
 
-**The pitch, in one sentence:** one Router agent, five specialists, deployed on Vertex AI Agent Engine, grounded in real documents via Document AI and Vertex AI Search — giving Legal a command center, Amicasa a lookup tool, buyers a self-service portal, and every team a real approval workflow before anything goes external.
+**The pitch, in one sentence:** one Router agent, five specialists, deployed on Vertex AI Agent Engine, grounded in real documents via Document AI and Vertex AI Search — giving Legal a command center, Amicassa a lookup tool, buyers a self-service portal, and every team a real approval workflow before anything goes external.
 
 ### The walkthrough (mapped to the actual screens)
 
@@ -22,7 +22,7 @@ _A presenter's guide: the narrative arc, who does what, and how it works underne
 
 5. **Switch to Review Queue.** Pick a team (Legal / Procurement / Commercial) and show the item just routed sitting there — full draft, requester, timestamp. Approve & send it, or show the edit-in-place / request-edits loop. This closes the flag → draft → route → review → resolve cycle with a real, persisted state transition — not a UI toggle that resets on refresh.
 
-6. **Switch to Buyer Directory.** This is Amicasa's actual day job: a buyer calls in confused about their title. Type a name, get the real reason (e.g., two installments in arrears) instantly instead of digging through files.
+6. **Switch to Buyer Directory.** This is Amicassa's actual day job: a buyer calls in confused about their title. Type a name, get the real reason (e.g., two installments in arrears) instantly instead of digging through files.
 
 7. **Switch to Buyer Portal · external view.** The same underlying agent, scoped tightly to one buyer's own contract — a payment-progress bar, a visual title-transfer step tracker (which government bureaucratic stage it's stuck at), self-service so the buyer never needs to call.
 
@@ -32,7 +32,7 @@ _A presenter's guide: the narrative arc, who does what, and how it works underne
 
 - Sample/synthetic contracts, not production data.
 - Routing logic (which team owns which contract type) is our best inference, pending validation against Ayala Land's actual org chart.
-- SAP / Drive / Amikasa connectors shown in the architecture are target integrations, not wired yet.
+- SAP / Drive / Amicassa connectors shown in the architecture are target integrations, not wired yet.
 - Any platform-level gaps discovered along the way (e.g., a Google Cloud service not yet supporting a specific region) are worth raising directly with Google — a sign of real engineering rigor, not something to paper over.
 
 ---
@@ -50,12 +50,12 @@ Two layers exist on purpose: a **unified internal console** (`/legal`) for Legal
 | **Alerts & Routing** | Filter by team / contract type / signal source, review the prioritized list, edit a drafted response, route it to the right team |
 | **Obligations & Deviations** | Filter by status (overdue / due soon / in progress / upcoming / met), see every playbook deviation flagged across the portfolio |
 | **Ask the Portfolio** | Open natural-language Q&A, grounded with citations, route any answer to Legal |
-| **Buyer Directory** | The Amicasa view, embedded — look up any buyer without leaving the console |
+| **Buyer Directory** | The Amicassa view, embedded — look up any buyer without leaving the console |
 | **Review Queue** | Process items routed to any team, from the same screen |
 | **Buyer Portal · external view** | See exactly what a buyer sees, side by side with the staff view, for demo narration |
 | **How It's Wired** | The architecture story — Router, 5 sub-agents, Google Cloud services |
 
-### Amicasa CSD agent — `/csd` (2 tabs, real daily-use tool)
+### Amicassa CSD agent — `/csd` (2 tabs, real daily-use tool)
 
 1. **Buyer Directory** — stats (in arrears / title in progress / complete), searchable table, click a row to jump into Chat pre-loaded with that buyer.
 2. **Ask the Agent** — type a buyer's name or contract number mid-call, get an instant, accurate answer to relay.

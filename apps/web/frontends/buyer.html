@@ -173,7 +173,7 @@
     <div class="page-head">
       <div>
         <h1>One front door. Two companies, invisible.</h1>
-        <p class="sub">A buyer asks Ayala Land where their title is — they never see Amicasa. The same Title-Status agent answers on both sides: the buyer in their portal, and the Amicasa CSD desk internally, resolved at level 1.</p>
+        <p class="sub">A buyer asks Ayala Land where their title is — they never see Amicassa. The same Title-Status agent answers on both sides: the buyer in their portal, and the Amicassa CSD desk internally, resolved at level 1.</p>
       </div>
       <div class="picker">
         <label>Buyer</label>
@@ -189,7 +189,7 @@
       </div>
       <!-- RIGHT: CSD internal console -->
       <div class="panel">
-        <div class="panel-hd"><span>Customer Service Desk · internal</span><span class="who">E. Villanueva · Amicasa CSD L1</span></div>
+        <div class="panel-hd"><span>Customer Service Desk · internal</span><span class="who">E. Villanueva · Amicassa CSD L1</span></div>
         <div class="panel-body" id="csd-panel">Loading…</div>
       </div>
     </div>
@@ -298,7 +298,7 @@ function render(d){
     <div class="actions">
       <button class="btn primary" id="send-status-btn">Send status email to buyer · draft</button>
       <button class="btn ghost" id="followup-btn">Set follow-up</button>
-      <button class="btn ghost">Open Amicasa record</button>
+      <button class="btn ghost">Open Amicassa record</button>
     </div>
     <div id="followup-note"></div>
     <div id="status-route"></div>
@@ -372,7 +372,7 @@ async function setupFollowup(d, p){
         body: JSON.stringify({ contract_id: d.contract_id,
           contract_title: `${firstName(d.buyer)} · ${shortUnit(d.unit)}`,
           due_date: plan.due_date, due_label: plan.due_label, reason: plan.reason,
-          created_by: 'Amicasa CSD' }) });
+          created_by: 'Amicassa CSD' }) });
     }
     await refresh();
     btn.disabled = false;
@@ -436,18 +436,18 @@ async function sendStatusEmail(){
   const header = `**To:** ${firstName(d.buyer)} (buyer, ${d.contract_id})\n`
     + `**Subject:** Title transfer status — ${shortUnit(d.unit)}, ${d.project||''}\n\n`;
   const fallbackBody = `Dear ${firstName(d.buyer)},\n\nHere is the current status of your title transfer. ${p.agent_note}\n\n`
-    + `We will proactively update you at each milestone. Thank you for your patience.\n\nAmicasa Customer Service, on behalf of ${d.project||'Ayala Land'}.`;
+    + `We will proactively update you at each milestone. Thank you for your patience.\n\nAmicassa Customer Service, on behalf of ${d.project||'Ayala Land'}.`;
 
   // Ask the agent (staff CSD persona) to write the body, grounded in this file.
   let body = fallbackBody, byAgent = false;
   try{
-    const ask = `You are writing on behalf of Amicasa Customer Service for Ayala Land. `
+    const ask = `You are writing on behalf of Amicassa Customer Service for Ayala Land. `
       + `Draft a short, warm title-transfer status email to the buyer, grounded in this file — `
       + `Contract ${d.contract_id}, buyer ${firstName(d.buyer)}, unit ${shortUnit(d.unit)} at ${d.project||''}. `
       + `Current status: ${p.agent_note} `
       + `Address them as "Dear ${firstName(d.buyer)}", explain in plain language where their title stands and what happens next, `
       + `reassure them if no action is needed, keep it under 130 words, and sign off `
-      + `"Amicasa Customer Service, on behalf of ${d.project||'Ayala Land'}." Return ONLY the email body.`;
+      + `"Amicassa Customer Service, on behalf of ${d.project||'Ayala Land'}." Return ONLY the email body.`;
     const res = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({persona:'csd', session_id:null, message: ask, contract_id: d.contract_id})}).then(r=>r.json());
     if (res.answer && !res.answer.startsWith('⚠️')) { body = res.answer.trim(); byAgent = true; }
@@ -457,7 +457,7 @@ async function sendStatusEmail(){
   box.innerHTML = `<div class="typing">Routing to Legal for review…</div>`;
   try{
     const item = await fetch('/api/review/submit', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({contract_id: d.contract_id, contract_title: `Buyer status · ${shortUnit(d.unit)}`, draft_text: draft, team: 'legal', requested_by: 'Amicasa CSD'})}).then(r=>r.json());
+      body: JSON.stringify({contract_id: d.contract_id, contract_title: `Buyer status · ${shortUnit(d.unit)}`, draft_text: draft, team: 'legal', requested_by: 'Amicassa CSD'})}).then(r=>r.json());
     box.innerHTML = `<div class="resolved" style="border-color:var(--blue); color:var(--blue);"><span class="dot" style="background:var(--blue);"></span>${byAgent?'Agent-drafted':'Draft'} routed to ${esc(item.team_label)} · pending review</div>
       <a href="/review" target="_blank" style="font-family:var(--f-mono); font-size:11px; color:var(--accent); margin-left:10px;">Open Review Queue ↗</a>`;
   }catch(e){ box.innerHTML = `<div class="typing" style="color:var(--warn);">Could not route — is the server running?</div>`; }

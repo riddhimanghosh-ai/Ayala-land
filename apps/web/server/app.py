@@ -67,7 +67,7 @@ PERSONA_CONTEXT = {
         "lawyer reviewing clauses, risk, obligations, and renewals.]"
     ),
     "csd": (
-        "[Console: Amicasa Customer Service (CSD). The user is a support agent "
+        "[Console: Amicassa Customer Service (CSD). The user is a support agent "
         "assisting buyers with title-transfer, turnover, and payment status. "
         "Look buyers up by name or contract number.]"
     ),
@@ -440,7 +440,7 @@ def api_buyer_paper(contract_id: str, kind: str):
             "Lodgement Receipt",
             "Registry of Deeds",
             [("Receipt No.", refs.get("rd") or "—"),
-             ("Presented by", "Amicasa Docs & Titling"),
+             ("Presented by", "Amicassa Docs & Titling"),
              ("Registered owner (buyer)", buyer),
              ("Property", f"{unit}, {project}"),
              ("Reference contract", ctx["contract_id"])],
@@ -477,7 +477,7 @@ class FollowupRequest(BaseModel):
     due_date: str | None = None      # ISO yyyy-mm-dd
     due_label: str | None = None     # human, e.g. "14 Aug"
     reason: str | None = None
-    created_by: str | None = "Amicasa CSD"
+    created_by: str | None = "Amicassa CSD"
 
 
 @app.get("/api/followups")
@@ -490,7 +490,7 @@ def api_followup_set(req: FollowupRequest):
     return set_followup(
         req.contract_id, req.contract_title or req.contract_id,
         req.due_date or "", req.due_label or "", req.reason or "",
-        req.created_by or "Amicasa CSD",
+        req.created_by or "Amicassa CSD",
     )
 
 
@@ -506,7 +506,7 @@ class ReviewSubmitRequest(BaseModel):
     contract_title: str
     draft_text: str
     team: str
-    requested_by: str = "Amicasa / Post-Sales"
+    requested_by: str = "Amicassa / Post-Sales"
 
 
 class ReviewActionRequest(BaseModel):

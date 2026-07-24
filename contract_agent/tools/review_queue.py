@@ -33,7 +33,7 @@ def submit_for_review(
     contract_title: str,
     draft_text: str,
     team: str,
-    requested_by: str = "Amicasa / Post-Sales",
+    requested_by: str = "Amicassa / Post-Sales",
 ) -> dict:
     """Create a new pending review item and return it."""
     item_id = uuid.uuid4().hex[:10]
@@ -66,12 +66,12 @@ _SEED_ITEMS = [
         "contract_id": "CTS-2023-0417",
         "contract_title": "Contract to Sell — Avida Towers Verte, Unit 21-C",
         "team": "legal",
-        "requested_by": "Amicasa / Post-Sales",
+        "requested_by": "Amicassa / Post-Sales",
         "submitted_at": _ago(hours=19),
         "draft_text": (
             "**Recommended action.** Title transfer for [CTS-2023-0417] is running past our standard "
             "12-month SLA — Documentary Stamp Tax is paid and the file is awaiting the BIR eCAR. "
-            "Buyer has raised this twice with Amicasa this month.\n\n"
+            "Buyer has raised this twice with Amicassa this month.\n\n"
             "**Draft response to buyer:** \"Thank you for your patience regarding the title transfer for "
             "your unit at Avida Towers Verte. Your Documentary Stamp Tax payment has been processed and "
             "your file is currently with the BIR for the electronic Certificate Authorizing Registration "
@@ -85,7 +85,7 @@ _SEED_ITEMS = [
         "contract_id": "VSA-2024-0071",
         "contract_title": "Vendor Service Agreement — Facilities & Engineering Services",
         "team": "procurement",
-        "requested_by": "Amicasa / Post-Sales",
+        "requested_by": "Amicassa / Post-Sales",
         "submitted_at": _ago(hours=6),
         "draft_text": (
             "**Recommended action.** [VSA-2024-0071] is showing a service-level breach on response-time "
@@ -103,7 +103,7 @@ _SEED_ITEMS = [
         "contract_id": "CON-2022-0301",
         "contract_title": "MEPF Works Subcontract — Ayala Triangle Gardens Tower 2",
         "team": "procurement",
-        "requested_by": "Amicasa / Post-Sales",
+        "requested_by": "Amicassa / Post-Sales",
         "submitted_at": _ago(hours=31),
         "draft_text": (
             "**Recommended action.** [CON-2022-0301] is now within the defects-liability period following "
@@ -119,7 +119,7 @@ _SEED_ITEMS = [
         "contract_id": "LSE-2022-0777",
         "contract_title": "Lease Agreement — Ayala Malls Anchor Tenant",
         "team": "commercial",
-        "requested_by": "Amicasa / Post-Sales",
+        "requested_by": "Amicassa / Post-Sales",
         "submitted_at": _ago(days=1, hours=4),
         "draft_text": (
             "**Recommended action.** [LSE-2022-0777]'s renewal notice window opens shortly. Recommend "
@@ -135,7 +135,7 @@ _SEED_ITEMS = [
         "contract_id": "VSA-2023-0210",
         "contract_title": "Vendor Service Agreement — Landscaping & Grounds Maintenance",
         "team": "procurement",
-        "requested_by": "Amicasa / Post-Sales",
+        "requested_by": "Amicassa / Post-Sales",
         "submitted_at": _ago(days=2, hours=3),
         "draft_text": (
             "**Recommended action.** [VSA-2023-0210] renewal notice deadline passed without a decision "
@@ -151,7 +151,7 @@ _SEED_ITEMS = [
         "contract_id": "CTS-2024-1188",
         "contract_title": "Contract to Sell — Amaia Scapes Cavite, Lot 14 Blk 7",
         "team": "legal",
-        "requested_by": "Amicasa / Post-Sales",
+        "requested_by": "Amicassa / Post-Sales",
         "submitted_at": _ago(days=3, hours=1),
         "draft_text": (
             "**Recommended action.** [CTS-2024-1188] buyer is 2 installments in arrears with Pag-IBIG "
@@ -159,7 +159,7 @@ _SEED_ITEMS = [
             "**Draft notice to buyer:** \"Our records show your account is currently in arrears by two (2) "
             "monthly installments. Please settle the outstanding balance within the grace period specified "
             "in your Contract to Sell to avoid cancellation proceedings under RA 6552. If you require "
-            "assistance completing your Pag-IBIG loan take-out documentation, our Amicasa team is "
+            "assistance completing your Pag-IBIG loan take-out documentation, our Amicassa team is "
             "available to help.\"\n\n"
             "Legal flagged the tone as too severe for a first notice — requested a softer version "
             "emphasizing the assistance offer before any cancellation language."

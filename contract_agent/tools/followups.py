@@ -30,7 +30,7 @@ def set_followup(
     due_date: str,
     due_label: str,
     reason: str,
-    created_by: str = "Amicasa CSD",
+    created_by: str = "Amicassa CSD",
 ) -> dict:
     """Create or update the follow-up for a contract and return it."""
     existing = _FOLLOWUPS.get(contract_id)
@@ -96,5 +96,5 @@ def seed_followups(force: bool = False) -> None:
         due_date, due_label = _due(s["weeks"])
         set_followup(
             s["contract_id"], s["contract_title"], due_date, due_label, s["reason"],
-            created_by="Amicasa CSD",
+            created_by="Amicassa CSD",
         )

@@ -1110,7 +1110,7 @@
           <div class="arch-rlabel">Channels &amp; users</div>
           <div class="arch-cells" style="grid-template-columns: repeat(4,1fr);">
             <div class="arch-cell"><div class="ct">Legal &amp; Procurement</div><div class="cs">Gemini Enterprise app · agent gallery</div></div>
-            <div class="arch-cell"><div class="ct">Amicasa CSD agents</div><div class="cs">Console view · level-1 answers</div></div>
+            <div class="arch-cell"><div class="ct">Amicassa CSD agents</div><div class="cs">Console view · level-1 answers</div></div>
             <div class="arch-cell"><div class="ct">Property buyers</div><div class="cs">Access Ayala Land portal · agent via API</div></div>
             <div class="arch-cell"><div class="ct">Alerts &amp; digests</div><div class="cs">Gmail · Google Chat</div></div>
           </div>
@@ -1138,7 +1138,7 @@
           <div class="arch-cells" style="grid-template-columns: repeat(5,1fr);">
             <div class="arch-cell"><div class="ct">Drive connector</div><div class="cs">Native · legal shared folders</div></div>
             <div class="arch-cell"><div class="ct">SAP connector</div><div class="cs">Vendors · POs · lease billing</div></div>
-            <div class="arch-cell"><div class="ct">Amicasa connector</div><div class="cs">Custom · ADK + Application Integration</div></div>
+            <div class="arch-cell"><div class="ct">Amicassa connector</div><div class="cs">Custom · ADK + Application Integration</div></div>
             <div class="arch-cell"><div class="ct">Gmail ingestion</div><div class="cs">Emailed variations &amp; notices</div></div>
             <div class="arch-cell"><div class="ct">Document AI</div><div class="cs">OCR · legacy scans · Filipino/English</div></div>
           </div>
@@ -1146,7 +1146,7 @@
         <div class="arch-layer">
           <div class="arch-rlabel">Systems of record · by group company</div>
           <div class="arch-cells" style="grid-template-columns: repeat(5,1fr);">
-            <div class="arch-cell"><div class="ct">Amicasa · APSI</div><div class="cs">CTS · DOAS · taxes · titling tracker · buyer ledgers</div></div>
+            <div class="arch-cell"><div class="ct">Amicassa · APSI</div><div class="cs">CTS · DOAS · taxes · titling tracker · buyer ledgers</div></div>
             <div class="arch-cell"><div class="ct">SAP ERP · ABSI / Aprisa</div><div class="cs">Vendor masters · billing · payments</div></div>
             <div class="arch-cell"><div class="ct">APMC + ALLRS</div><div class="cs">Lease processing · handover records</div></div>
             <div class="arch-cell"><div class="ct">MDC project controls</div><div class="cs">Subcontracts · programmes · change orders</div></div>
@@ -1176,7 +1176,7 @@
     <div>
       <div class="ph-eyebrow">Buyers &middot; CSD</div>
       <h1>Buyer directory</h1>
-      <p class="ph-sub">Payment standing, turnover, and title-transfer stage for every Contract to Sell — the Amicasa post-sale view. Click a buyer to open their full file.</p>
+      <p class="ph-sub">Payment standing, turnover, and title-transfer stage for every Contract to Sell — the Amicassa post-sale view. Click a buyer to open their full file.</p>
     </div>
   </div>
 
@@ -2481,10 +2481,10 @@ async function routeStatusEmail(d) {
   const p = d.pipeline;
   const box = document.getElementById('detail-route');
   box.innerHTML = `<span class="route-status pending">Drafting &amp; routing to Legal…</span>`;
-  const draft = `**To:** ${esc(d.buyer)} (buyer, ${d.contract_id})\n**Subject:** Title transfer status — ${esc(d.unit || '')}\n\nDear ${esc(d.buyer)},\n\n${p.agent_note}\n\nWe will proactively update you at each milestone.\n\nAmicasa Customer Service.`;
+  const draft = `**To:** ${esc(d.buyer)} (buyer, ${d.contract_id})\n**Subject:** Title transfer status — ${esc(d.unit || '')}\n\nDear ${esc(d.buyer)},\n\n${p.agent_note}\n\nWe will proactively update you at each milestone.\n\nAmicassa Customer Service.`;
   try {
     const item = await fetch('/api/review/submit', { method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ contract_id: d.contract_id, contract_title: `Buyer status · ${d.contract_id}`, draft_text: draft, team: 'legal', requested_by: 'Amicasa CSD' }) }).then(r => r.json());
+      body: JSON.stringify({ contract_id: d.contract_id, contract_title: `Buyer status · ${d.contract_id}`, draft_text: draft, team: 'legal', requested_by: 'Amicassa CSD' }) }).then(r => r.json());
     box.innerHTML = `<span class="route-status sent"><span class="rdot"></span>Routed to ${esc(item.team_label)} · pending review</span>
       <a href="#review" onclick="goTab('review')" class="doc-link" style="margin-left:6px;">Open Review Queue &#8599;</a>`;
   } catch (e) { box.innerHTML = `<span class="route-status" style="color:var(--warn)">Could not route.</span>`; }

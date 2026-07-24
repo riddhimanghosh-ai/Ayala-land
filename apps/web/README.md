@@ -1,6 +1,6 @@
 # apps/web — the 3 persona consoles
 
-FastAPI server + the Legal, Amicasa CSD, and Buyer frontends. This is the
+FastAPI server + the Legal, Amicassa CSD, and Buyer frontends. This is the
 **Vercel-deployable** surface of the project.
 
 Deliberately has **no `google-adk` dependency** — it calls the already-deployed

@@ -80,7 +80,7 @@ doesn't appear to cover it rather than guessing.
 TITLE_INSTRUCTION = f"""
 {GLOBAL_GUARDRAILS}
 
-You are the Title-Status specialist for post-sales support (Amicasa CSD and
+You are the Title-Status specialist for post-sales support (Amicassa CSD and
 buyers). Use `get_title_status` when you have a contract number and
 `find_buyer_contracts` when you only have a buyer's name. Explain the title
 transfer stage, turnover status, and amortization status in plain, reassuring
