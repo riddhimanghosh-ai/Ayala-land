@@ -605,6 +605,15 @@
   .obl-pill.pending { color: var(--ink-2); border-color: var(--ink); }
   .obl-pill.met { color: var(--ok); border-color: var(--ok); }
   .obl-pill.upcoming { color: var(--muted); border-color: var(--rule); }
+  .obl-status-cell { display: flex; align-items: center; gap: 6px; }
+  .obl-status-select { appearance: none; -webkit-appearance: none; cursor: pointer; display: inline-flex; align-items: center; font-family: var(--f-mono); font-size: 10px; letter-spacing: .05em; text-transform: uppercase; padding: 4px 22px 4px 9px; border: 1px solid var(--rule); color: var(--muted); background: var(--paper) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='%238A8F96' fill='none' stroke-width='1.4'/></svg>") no-repeat right 7px center; background-size: 8px 5px; }
+  .obl-status-select.overdue { color: var(--warn); border-color: var(--warn); }
+  .obl-status-select.due-soon { color: #B7791F; border-color: #B7791F; }
+  .obl-status-select.pending { color: var(--ink-2); border-color: var(--ink); }
+  .obl-status-select.met { color: var(--ok); border-color: var(--ok); }
+  .obl-status-select.upcoming { color: var(--muted); border-color: var(--rule); }
+  .obl-manual-badge { font-family: var(--f-mono); font-size: 8.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); border-radius: 3px; padding: 1px 4px; white-space: nowrap; cursor: pointer; }
+  .obl-manual-badge:hover { background: var(--accent-soft); }
   .obl-tobl { color: var(--ink); font-size: 13px; line-height: 1.4; }
   .obl-tbasis { font-family: var(--f-mono); font-size: 10px; color: var(--muted); margin-top: 4px; }
   .obl-tc-id { font-family: var(--f-mono); font-size: 11px; color: var(--accent); }
@@ -2108,8 +2117,15 @@ function renderObl() {
       </tr></thead>
       <tbody>
         ${rows.map(o => `
-          <tr data-cid="${esc(o.contract_id)}">
-            <td class="status-cell"><span class="obl-pill ${o.status}"><span class="dot"></span>${OBL_STLABEL[o.status] || o.status}</span></td>
+          <tr data-cid="${esc(o.contract_id)}" data-basis="${esc(o.basis)}">
+            <td class="status-cell">
+              <div class="obl-status-cell">
+                <select class="obl-status-select ${o.status}">
+                  ${Object.keys(OBL_ORDER).map(k => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${OBL_STLABEL[k]}</option>`).join('')}
+                </select>
+                ${o.manual_override ? `<span class="obl-manual-badge" title="Set manually by ${esc(o.override_set_by||'')} — click to revert to auto">manual</span>` : ''}
+              </div>
+            </td>
             <td><div class="obl-tobl">${esc(o.text)}</div><div class="obl-tbasis">${esc(o.basis)}</div></td>
             <td class="col-contract"><div class="obl-tc-id">${esc(o.contract_id)}</div><div class="obl-tc-title">${esc(o.contract_title)}</div></td>
             <td class="col-owner">${esc(o.owner)}</td>
@@ -2119,6 +2135,43 @@ function renderObl() {
     </table>` : '<div class="obl-empty">No obligations match these filters.</div>';
   document.querySelectorAll('#obl-list tbody tr[data-cid]').forEach(tr =>
     tr.addEventListener('click', () => openContract(tr.dataset.cid)));
+  document.querySelectorAll('#obl-list .obl-status-select').forEach(sel => {
+    sel.addEventListener('click', e => e.stopPropagation());
+    sel.addEventListener('change', async e => {
+      e.stopPropagation();
+      const tr = sel.closest('tr');
+      await setObligationStatus(tr.dataset.cid, tr.dataset.basis, sel.value);
+    });
+  });
+  document.querySelectorAll('#obl-list .obl-manual-badge').forEach(b => {
+    b.addEventListener('click', async e => {
+      e.stopPropagation();
+      const tr = b.closest('tr');
+      await clearObligationOverride(tr.dataset.cid, tr.dataset.basis);
+    });
+  });
+}
+
+// Manual status overrides — the computed status is only as good as the
+// synthetic data it's derived from (see obligations.py), so a user can
+// correct it directly. Persisted server-side; wins over the computed value.
+async function setObligationStatus(contractId, basis, status) {
+  try {
+    await fetch(`${API}/api/obligations/override`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contract_id: contractId, basis, status }),
+    });
+  } finally {
+    loadObligations();
+  }
+}
+async function clearObligationOverride(contractId, basis) {
+  try {
+    await fetch(`${API}/api/obligations/override?contract_id=${encodeURIComponent(contractId)}&basis=${encodeURIComponent(basis)}`,
+      { method: 'DELETE' });
+  } finally {
+    loadObligations();
+  }
 }
 function renderDev() {
   if (!OBL_DATA) return;
