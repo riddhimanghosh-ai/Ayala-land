@@ -325,6 +325,9 @@
   .draft-headers { font-family: var(--f-mono); font-size: 12px; line-height: 1.9; color: var(--ink-2); padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--rule); }
   .draft-headers .hk { color: var(--muted); display: inline-block; min-width: 62px; }
   .draft-headers .hv { color: var(--ink); }
+  .draft-src { font-family: var(--f-display); font-size: 11.5px; padding: 2px 8px; border-radius: 3px; }
+  .draft-src.ai { color: var(--accent); background: var(--accent-soft); }
+  .draft-src.fallback { color: var(--muted); background: var(--paper-2); border: 1px solid var(--rule); cursor: help; }
   .draft-body { white-space: pre-wrap; font-family: var(--f-serif); font-size: 14px; line-height: 1.7; color: var(--ink); }
   .draft-edit { width: 100%; box-sizing: border-box; min-height: 320px; resize: vertical; border: 1px solid var(--accent); background: var(--paper); padding: 14px 16px; font-family: var(--f-mono); font-size: 12.5px; line-height: 1.6; color: var(--ink-2); outline: none; }
   .btn.small { padding: 6px 12px; font-size: 11.5px; }
@@ -1904,28 +1907,50 @@ function setDraftCaret(id, open) {
   const caret = btn.querySelector('.dt-caret');
   if (caret) caret.innerHTML = open ? '&#9662;' : '&#9656;';
 }
-function showDraft(id) {
-  const a = ALERTS.find(x => x.id === id);
+// Drafts are generated live by Gemini when the box first opens — not
+// precomputed — so AI_DRAFTS[id] is empty until the first fetch resolves.
+const AI_DRAFTS = {};
+async function showDraft(id, forceRegenerate) {
   const box = document.getElementById(`ai-draft-${id}`);
   box.classList.add('open');
   setDraftCaret(id, true);
-  if (DRAFTS[id] === undefined) DRAFTS[id] = flattenDraft(a.draft);
-  renderDraftView(id);
+  if (AI_DRAFTS[id] !== undefined && !forceRegenerate) {
+    renderDraftView(id);
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return;
+  }
+  box.innerHTML = `<div class="eh">Contract &amp; Legal Agent &middot; drafting live with Gemini…</div>
+    <div class="draft-body" style="color:var(--muted); font-style:italic;">Composing a grounded response for ${esc(id)}…</div>`;
   box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  try {
+    const draft = await fetch(`${API}/api/alerts/${id}/draft`, { method: 'POST' }).then(r => r.json());
+    if (draft.error) throw new Error(draft.error);
+    AI_DRAFTS[id] = draft;
+    DRAFTS[id] = flattenDraft(draft);
+    renderDraftView(id);
+  } catch (e) {
+    box.innerHTML = `<div class="eh">Contract &amp; Legal Agent &middot; drafting live with Gemini…</div>
+      <div class="draft-body" style="color:var(--warn);">Could not generate a draft — is the server running?</div>
+      <div class="route-row"><button class="btn small retry-draft-btn" data-id="${id}">Try again</button></div>`;
+    box.querySelector('.retry-draft-btn').addEventListener('click', () => showDraft(id, true));
+  }
 }
 
 function renderDraftView(id) {
   const a = ALERTS.find(x => x.id === id);
-  const d = a.draft;
+  const d = AI_DRAFTS[id];
   const box = document.getElementById(`ai-draft-${id}`);
   const routed = ROUTED[id];
+  const source = d.generated_by === 'ai'
+    ? `<span class="draft-src ai">&#10024; Drafted live by Gemini</span>`
+    : `<span class="draft-src fallback" title="Gemini call unavailable — showing the deterministic template instead">Template draft &middot; AI unavailable</span>`;
   box.innerHTML = `
     <div class="eh">Contract &amp; Legal Agent &middot; drafted communication &middot; grounded in ${esc(id)}</div>
     <div class="draft-headers">
       <div><span class="hk">To</span> <span class="hv">${esc(d.to)}</span></div>
       <div><span class="hk">Cc</span> <span class="hv">${esc(d.cc)}</span></div>
       <div><span class="hk">Subject</span> <span class="hv">${esc(d.subject)}</span></div>
-      <div><span class="hk">Drafted by</span> <span class="hv">Contract &amp; Legal Agent &middot; grounded in ${d.grounded_in.map(g=>esc(g)).join(', ')}</span></div>
+      <div><span class="hk">Drafted by</span> <span class="hv">${source}</span></div>
     </div>
     <div class="draft-body">${esc(d.body)}</div>
     <div class="grounded" style="margin-top:14px;">
@@ -1939,12 +1964,14 @@ function renderDraftView(id) {
         : `<label class="route-team-lbl">Route to ${teamSelect(id, routeTeamFor(id, a.team))}</label>
            <button class="btn primary send-btn" data-id="${id}">Send for review</button>
            <button class="btn small edit-btn" data-id="${id}">Edit draft</button>
+           <button class="btn small regen-btn" data-id="${id}">&#8635; Regenerate</button>
            <span class="route-note">Suggested: <b>${esc(a.team_label)}</b> &middot; change the team above if it should go elsewhere</span>`}
     </div>`;
   if (!routed) {
     box.querySelector('.route-team-select').addEventListener('change', e => { ROUTE_TEAM[id] = e.target.value; });
     box.querySelector('.send-btn').addEventListener('click', () => routeToReview(id));
     box.querySelector('.edit-btn').addEventListener('click', () => editDraft(id));
+    box.querySelector('.regen-btn').addEventListener('click', () => showDraft(id, true));
   }
 }
 
@@ -1989,10 +2016,11 @@ async function routeToReview(id) {
   const row = document.getElementById(`route-row-${id}`);
   row.innerHTML = `<span class="route-status pending">Submitting to ${esc(TEAMS[team] || team)}…</span>`;
   try {
+    const d = AI_DRAFTS[id] || {};
     const item = await fetch('/api/review/submit', { method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({
         contract_id: id, contract_title: a.title, team,
-        to: a.draft.to, cc: a.draft.cc, subject: a.draft.subject, body: DRAFTS[id],
+        to: d.to, cc: d.cc, subject: d.subject, body: DRAFTS[id],
       }) }).then(r => r.json());
     ROUTED[id] = true;
     row.innerHTML = `<span class="route-status sent"><span class="rdot"></span>Routed to ${esc(item.team_label)} &middot; pending their review</span>

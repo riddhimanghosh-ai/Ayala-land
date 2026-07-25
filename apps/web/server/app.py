@@ -35,6 +35,7 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from contract_agent import config
+from contract_agent.tools.ai_drafts import get_ai_or_fallback_draft
 from contract_agent.tools.alert_feed import get_alert_feed
 from contract_agent.tools.clauses import assess_risk, get_clauses
 from contract_agent.tools.contract_store import all_contracts, get_contract
@@ -264,6 +265,21 @@ def api_portfolio():
 @app.get("/api/alerts")
 def api_alerts():
     return {"as_of": config.DEMO_TODAY, "alerts": get_alert_feed()}
+
+
+@app.post("/api/alerts/{alert_id}/draft")
+def api_alert_draft(alert_id: str):
+    """Generate a draft communication for this alert live, via Gemini —
+    called when a user clicks "Draft response" rather than precomputed, so
+    the demo shows real-time generation. Falls back to the deterministic
+    composer (tools/drafts.py) if the model call fails for any reason."""
+    alert = next((a for a in get_alert_feed() if a["id"] == alert_id), None)
+    if not alert:
+        return {"error": f"No alert found with id '{alert_id}'."}
+    c = get_contract(alert_id)
+    if not c:
+        return {"error": f"No contract found with id '{alert_id}'."}
+    return get_ai_or_fallback_draft(c, alert["alert_type"], alert["meta"], alert["team"])
 
 
 @app.get("/api/obligations")

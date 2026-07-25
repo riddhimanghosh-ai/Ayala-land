@@ -63,6 +63,7 @@ def get_alert_feed() -> list[dict]:
             "kind": "renewal",
             "kind_label": "Renewal notice",
             "source": "check_renewal_deadlines",
+            "alert_type": "notice_deadline", "meta": a,
             "draft": compose_draft(c, "notice_deadline", a, team_for(c)),
         }
 
@@ -86,6 +87,7 @@ def get_alert_feed() -> list[dict]:
             "kind": "sla",
             "kind_label": "SLA breach",
             "source": "sla_breaches",
+            "alert_type": "sla_breach", "meta": b,
             "draft": compose_draft(c, "sla_breach", b, team_for(c)),
         }
         if existing:
@@ -93,6 +95,8 @@ def get_alert_feed() -> list[dict]:
             existing["breach"] += f" · {b['sla_status']}"
             # An SLA breach is the more actionable communication — prefer it.
             existing["draft"] = entry["draft"]
+            existing["alert_type"] = entry["alert_type"]
+            existing["meta"] = entry["meta"]
             existing["kind"] = "sla"
             existing["kind_label"] = "Renewal + SLA breach"
             existing["source"] = "check_renewal_deadlines + sla_breaches"
@@ -120,6 +124,7 @@ def get_alert_feed() -> list[dict]:
             "kind": "expiring",
             "kind_label": "Expiry",
             "source": "contracts_expiring_within",
+            "alert_type": "expiring", "meta": e,
             "draft": compose_draft(c, "expiring", e, team_for(c)),
         }
 
@@ -156,6 +161,7 @@ def get_alert_feed() -> list[dict]:
             "kind": "obligation",
             "kind_label": "Obligation",
             "source": "obligation tracker",
+            "alert_type": "obligation", "meta": {"obligation": ob},
             "draft": compose_draft(c, "obligation", {"obligation": ob}, team),
         }
 
