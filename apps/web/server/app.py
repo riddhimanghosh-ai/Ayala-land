@@ -35,7 +35,7 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from contract_agent import config
-from contract_agent.tools.ai_drafts import get_ai_or_fallback_draft
+from contract_agent.tools.ai_drafts import get_ai_or_fallback_draft, refine_draft
 from contract_agent.tools.alert_feed import get_alert_feed
 from contract_agent.tools.clauses import assess_risk, get_clauses
 from contract_agent.tools.contract_store import all_contracts, get_contract
@@ -280,6 +280,33 @@ def api_alert_draft(alert_id: str):
     if not c:
         return {"error": f"No contract found with id '{alert_id}'."}
     return get_ai_or_fallback_draft(c, alert["alert_type"], alert["meta"], alert["team"])
+
+
+class DraftRefineRequest(BaseModel):
+    to: str = ""
+    cc: str = ""
+    subject: str = ""
+    body: str = ""
+    grounded_in: list[str] = []
+    instruction: str
+
+
+@app.post("/api/alerts/{alert_id}/refine-draft")
+def api_alert_refine_draft(alert_id: str, req: DraftRefineRequest):
+    """Revise the currently-shown draft per free-text feedback (e.g. "make
+    it shorter"). No deterministic fallback exists for an arbitrary
+    instruction — on failure, return a clear error so the caller keeps
+    showing the pre-refine draft rather than losing it."""
+    c = get_contract(alert_id)
+    if not c:
+        return {"error": f"No contract found with id '{alert_id}'."}
+    current = {"to": req.to, "cc": req.cc, "subject": req.subject, "body": req.body, "grounded_in": req.grounded_in}
+    try:
+        revised = refine_draft(current, req.instruction, c)
+    except Exception as e:
+        return {"error": f"Could not refine draft: {e}"}
+    revised["generated_by"] = "ai"
+    return revised
 
 
 @app.get("/api/obligations")
@@ -528,6 +555,30 @@ def api_review_action(item_id: str, req: ReviewActionRequest):
 @app.post("/api/review/{item_id}/edit")
 def api_review_edit(item_id: str, req: ReviewEditRequest):
     return update_fields(item_id, to=req.to, cc=req.cc, subject=req.subject, body=req.body)
+
+
+class ReviewRefineRequest(BaseModel):
+    instruction: str
+
+
+@app.post("/api/review/{item_id}/refine")
+def api_review_refine(item_id: str, req: ReviewRefineRequest):
+    """Revise a pending item's draft per free-text feedback, then save the
+    result in place — same idea as the Alerts-tab refine, but operating on
+    an already-submitted item. Only pending items are editable."""
+    item = get_item(item_id)
+    if not item:
+        return {"error": f"No review item found with id '{item_id}'."}
+    if item["status"] != "pending":
+        return {"error": "Only pending items can be refined."}
+    contract = get_contract(item["contract_id"])  # None for non-contract items (e.g. raw Q&A drafts) — fine, refine still works
+    current = {"to": item["to"], "cc": item["cc"], "subject": item["subject"], "body": item["body"], "grounded_in": []}
+    try:
+        revised = refine_draft(current, req.instruction, contract)
+    except Exception as e:
+        return {"error": f"Could not refine draft: {e}"}
+    return update_fields(item_id, to=revised.get("to"), cc=revised.get("cc"),
+                          subject=revised.get("subject"), body=revised.get("body"))
 
 
 @app.post("/api/review/{item_id}/send")

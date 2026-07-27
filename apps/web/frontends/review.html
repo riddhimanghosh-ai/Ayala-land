@@ -69,6 +69,10 @@
   .rc-draft { background: var(--paper-2); border: 1px solid var(--rule); padding: 14px 16px; font-size: 13.5px; line-height: 1.6; color: var(--ink-2); white-space: pre-wrap; margin: 10px 0; }
   .rc-edit { width: 100%; box-sizing: border-box; background: var(--paper); border: 1px solid var(--accent); padding: 14px 16px; font-size: 13.5px; line-height: 1.6; color: var(--ink-2); font-family: var(--f-display); margin: 10px 0; resize: vertical; min-height: 160px; }
   .rc-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  .refine-row { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--rule); display: flex; gap: 8px; align-items: center; }
+  .refine-input { flex: 1; padding: 8px 11px; border: 1px solid var(--rule); background: var(--paper); font-family: var(--f-display); font-size: 12.5px; color: var(--ink); outline: none; }
+  .refine-input:focus { border-color: var(--accent); }
+  .refine-error { font-size: 12px; color: var(--warn); margin-top: 4px; }
   .btn { border: 1px solid var(--ink); background: var(--paper); color: var(--ink); padding: 8px 16px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: var(--f-display); }
   .btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
   .btn.primary { background: var(--ink); color: var(--paper); }
@@ -189,9 +193,38 @@ function render(items) {
   document.querySelectorAll('.edit-btn').forEach(b => b.addEventListener('click', () => enterEditMode(b.dataset.id)));
   document.querySelectorAll('.save-btn').forEach(b => b.addEventListener('click', () => saveEdit(b.dataset.id)));
   document.querySelectorAll('.cancel-btn').forEach(b => b.addEventListener('click', () => loadQueue()));
+  document.querySelectorAll('.refine-btn').forEach(b => b.addEventListener('click', () => refineDraft(b.dataset.id)));
+  document.querySelectorAll('[id^="refine-input-"]').forEach(inp => {
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') refineDraft(inp.id.replace('refine-input-', '')); });
+  });
   document.querySelectorAll('.rc-field input[data-field]').forEach(inp => {
     inp.addEventListener('blur', () => saveField(inp.dataset.id, inp.dataset.field, inp.value));
   });
+}
+// Refine: apply free-text feedback to a pending item via a fresh Gemini
+// call, saving the result in place. No deterministic fallback exists for an
+// arbitrary instruction — on failure, restore the working buttons.
+async function refineDraft(id) {
+  const input = document.getElementById(`refine-input-${id}`);
+  const instruction = input.value.trim();
+  if (!instruction) return;
+  const box = document.getElementById(`rc-actions-${id}`);
+  box.innerHTML = `<span class="rc-send-note">Refining with Gemini: &ldquo;${esc(instruction)}&rdquo;…</span>`;
+  try {
+    const res = await fetch(`/api/review/${id}/refine`, { method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ instruction }) }).then(r => r.json());
+    if (res.error) throw new Error(res.error);
+    loadQueue();
+  } catch (e) {
+    box.innerHTML = `
+      <button class="btn primary approve-btn" data-id="${id}">Approve &amp; send</button>
+      <button class="btn ghost edits-btn" data-id="${id}">Request edits</button>
+      <button class="btn ghost edit-btn" data-id="${id}">Edit draft</button>
+      <div class="refine-error">Could not refine: ${esc(e.message)}</div>`;
+    box.querySelector('.approve-btn').addEventListener('click', () => enterConfirmSend(id));
+    box.querySelector('.edits-btn').addEventListener('click', () => act(id, 'request_edits'));
+    box.querySelector('.edit-btn').addEventListener('click', () => enterEditMode(id));
+  }
 }
 
 function cardHtml(i) {
@@ -215,6 +248,10 @@ function cardHtml(i) {
       ${fieldsHtml}
       <div class="rc-draft" id="draft-view-${i.id}">${fmt(i.body)}</div>
       ${i.status === 'pending' ? `
+        <div class="refine-row">
+          <input type="text" class="refine-input" id="refine-input-${i.id}" placeholder="Ask for a tweak — e.g. &quot;make it shorter&quot;, &quot;more urgent&quot;…" />
+          <button class="btn small refine-btn" data-id="${i.id}">Refine</button>
+        </div>
         <div class="rc-actions" id="rc-actions-${i.id}">
           <button class="btn primary approve-btn" data-id="${i.id}">Approve &amp; send</button>
           <button class="btn ghost edits-btn" data-id="${i.id}">Request edits</button>

@@ -129,3 +129,59 @@ def get_ai_or_fallback_draft(c: dict, alert_type: str, meta: dict, team: str) ->
         draft["generated_by"] = "fallback"
         draft["fallback_reason"] = str(e)
         return draft
+
+
+_REFINE_SYSTEM_INSTRUCTION = (
+    "You are the drafting module of Ayala Land's Contract & Legal Agent, now "
+    "REVISING an already-drafted business email per specific feedback from "
+    "the reviewer (e.g. 'make it shorter', 'soften the tone', 'mention the "
+    "grace period'). Apply exactly the requested change while preserving "
+    "every other fact — dates, amounts, clause references, recipient — "
+    "unless the instruction itself asks to change them. Never invent new "
+    "facts. Return the FULL revised draft (all fields, not just the changed "
+    "part). Return ONLY the requested JSON fields — no commentary."
+)
+
+
+def _build_refine_prompt(current: dict, instruction: str, contract: dict | None) -> str:
+    lines = [
+        f"Current To: {current.get('to', '')}",
+        f"Current Cc: {current.get('cc', '')}",
+        f"Current Subject: {current.get('subject', '')}",
+        "Current Body:",
+        current.get("body", ""),
+    ]
+    if contract:
+        ctx = {k: contract.get(k) for k in
+               ("id", "type", "project", "title", "counterparty", "effective_date", "expiry_date")}
+        lines.append(f"\nContract context (for grounding — do not invent facts beyond this): {json.dumps(ctx, default=str)}")
+    lines.append(f"\nRequested change: {instruction}")
+    return (
+        "Revise the draft below per the requested change. Return the full "
+        "revised draft, not just the changed portion.\n\n" + "\n".join(lines)
+    )
+
+
+def refine_draft(current: dict, instruction: str, contract: dict | None = None) -> dict:
+    """Revise an existing draft per a free-text instruction. Unlike initial
+    generation, there's no deterministic fallback for an arbitrary
+    instruction — this raises on failure, and callers should leave the
+    existing draft untouched rather than losing it."""
+    from google.genai import types
+
+    client = _get_client()
+    resp = client.models.generate_content(
+        model=config.GEMINI_MODEL,
+        contents=_build_refine_prompt(current, instruction, contract),
+        config=types.GenerateContentConfig(
+            system_instruction=_REFINE_SYSTEM_INSTRUCTION,
+            response_mime_type="application/json",
+            response_schema=_RESPONSE_SCHEMA,
+            temperature=0.4,
+        ),
+    )
+    data = json.loads(resp.text)
+    for key in ("to", "cc", "subject", "body", "grounded_in"):
+        if key not in data:
+            raise ValueError(f"Refined draft missing required field '{key}'")
+    return data

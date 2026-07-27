@@ -16,7 +16,7 @@ _A presenter's guide: the narrative arc, who does what, and how it works underne
 
 2. **Click into Contract Detail & Extraction.** Pick a real, multi-page contract (12–16 pages, not a one-page summary sheet) and watch Document AI parse it live, in front of the audience, pulling structured fields with confidence scores. This directly answers the skepticism a technical stakeholder will have about a "generic Gemini demo" — it's reading an actual document, not looking up a database.
 
-3. **Click into Alerts & Routing.** The emotional core of the demo: a lease that auto-renewed for five years because a 180-day non-renewal notice window was missed months ago. Each alert already carries a drafted response — edit it if needed, then route it to the correct team (Legal, Procurement, or Commercial, decided automatically by contract type).
+3. **Click into Alerts & Routing.** The emotional core of the demo: a lease that auto-renewed for five years because a 180-day non-renewal notice window was missed months ago. Click "Draft response" and watch Gemini compose the letter live, grounded in that contract's actual dates and clauses — not a canned template — then edit it if needed and route it to the correct team (Legal, Procurement, or Commercial, decided automatically by contract type).
 
 4. **Click into Obligations & Deviations.** This is the "beyond a search box" moment: not just what a clause says, but *who owes what, by when, and is it done* — every tracked obligation portfolio-wide, plus every place a contract's actual terms deviate from Ayala Land's standard negotiating position (the "uncapped indemnity we caught before it became a problem" story).
 
@@ -91,11 +91,11 @@ Two layers exist on purpose: a **unified internal console** (`/legal`) for Legal
 
 **What's deterministic vs. generative** (this distinction matters for the pitch — cheap, instant, and auditable where it can be, generative only where judgment is genuinely needed):
 
-| Deterministic (plain Python, no LLM) | Generative (Gemini via Agent Engine) |
+| Deterministic (plain Python, no LLM) | Generative (Gemini) |
 |---|---|
-| Portfolio stats, expiry/SLA/renewal-deadline checks | Router's delegation decision |
-| Obligation tracking (owner, due date, status) | Drafted recommendations and responses |
-| Playbook-deviation scoring (contract vs. standard terms) | Open-ended Q&A synthesis |
+| Portfolio stats, expiry/SLA/renewal-deadline checks | Router's delegation decision (via Agent Engine) |
+| Obligation tracking (owner, due date, status) | Drafted recommendations and responses (direct Gemini call, live per click — falls back to a template only if the call fails) |
+| Playbook-deviation scoring (contract vs. standard terms) | Open-ended Q&A synthesis (via Agent Engine) |
 | Review-queue state transitions | — |
 
 **Data model:** 14 synthetic contracts across four types (Contract to Sell, Vendor Service Agreement, Construction Agreement, Lease Agreement), each rendered as a genuine multi-page PDF (12–16 pages: recitals, definitions, key terms, material clauses, standard boilerplate articles, signature page) — fuel for Document AI, not a one-page mockup.

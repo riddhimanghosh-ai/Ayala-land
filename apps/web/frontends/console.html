@@ -331,6 +331,10 @@
   .draft-body { white-space: pre-wrap; font-family: var(--f-serif); font-size: 14px; line-height: 1.7; color: var(--ink); }
   .draft-edit { width: 100%; box-sizing: border-box; min-height: 320px; resize: vertical; border: 1px solid var(--accent); background: var(--paper); padding: 14px 16px; font-family: var(--f-mono); font-size: 12.5px; line-height: 1.6; color: var(--ink-2); outline: none; }
   .btn.small { padding: 6px 12px; font-size: 11.5px; }
+  .refine-row { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--rule); display: flex; gap: 8px; align-items: center; }
+  .refine-input { flex: 1; padding: 8px 11px; border: 1px solid var(--rule); background: var(--paper); font-family: var(--f-display); font-size: 12.5px; color: var(--ink); outline: none; }
+  .refine-input:focus { border-color: var(--accent); }
+  .refine-error { font-size: 12px; color: var(--warn); margin-top: 8px; }
   .route-row { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .route-note { font-size: 12px; color: var(--muted); font-style: italic; }
   .route-team-lbl { font-size: 12.5px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
@@ -1130,7 +1134,7 @@
             <div class="arch-cell"><div class="ct">Orchestration · ADK</div><div class="cs">Router + sub-agents: Ingestion · Clause-Extraction · Renewal-Watcher · Q&amp;A · Title-Status · graph-based, A2A / MCP</div></div>
             <div class="arch-cell"><div class="ct">Agent Runtime</div><div class="cs">Managed runtime · Sessions · Memory Bank</div></div>
             <div class="arch-cell"><div class="ct">Grounding</div><div class="cs">Data stores · RAG Engine · Vector Search · BigQuery</div></div>
-            <div class="arch-cell"><div class="ct">Models</div><div class="cs">Gemini on Vertex AI · Model Garden</div></div>
+            <div class="arch-cell"><div class="ct">Models</div><div class="cs">Gemini on Vertex AI · Model Garden · direct model call drafts every Alerts response live, grounded in the contract — falls back to a deterministic template only if the call fails</div></div>
           </div>
         </div>
         <div class="arch-flow"><span>&#8595; Actions via connectors (write-back, drafts, tickets)</span><span class="r">ACL-aware sync of documents &amp; records &#8593;</span></div>
@@ -1155,7 +1159,7 @@
           </div>
         </div>
       </div>
-      <div class="arch-caption">The buyer never sees this diagram. One Ayala Land front door — four group companies underneath.</div>
+      <div class="arch-caption">The buyer never sees this diagram. One Ayala Land front door — four group companies underneath.<br><br>Note on drafting: the letters shown on the Alerts screen are composed live by Gemini at the moment "Draft response" is clicked — grounded in that contract's actual dates, parties, and clauses — not precomputed or templated. A deterministic template exists purely as a fallback if the model call itself fails.</div>
     </div>
 
     <aside class="gov">
@@ -1957,6 +1961,11 @@ function renderDraftView(id) {
       <span class="label">Grounded in</span>
       ${d.grounded_in.map(g => citeTag(g)).join('')}
     </div>
+    ${!routed ? `
+    <div class="refine-row">
+      <input type="text" class="refine-input" id="refine-input-${id}" placeholder="Ask for a tweak — e.g. &quot;make it shorter&quot;, &quot;soften the tone&quot;, &quot;mention the grace period&quot;…" />
+      <button class="btn small refine-btn" data-id="${id}">Refine</button>
+    </div>` : ''}
     <div class="route-row" id="route-row-${id}">
       ${routed
         ? `<span class="route-status sent"><span class="rdot"></span>Routed to ${esc(TEAMS[routeTeamFor(id, a.team)] || a.team_label)} &middot; pending their review</span>
@@ -1972,6 +1981,39 @@ function renderDraftView(id) {
     box.querySelector('.send-btn').addEventListener('click', () => routeToReview(id));
     box.querySelector('.edit-btn').addEventListener('click', () => editDraft(id));
     box.querySelector('.regen-btn').addEventListener('click', () => showDraft(id, true));
+    box.querySelector('.refine-btn').addEventListener('click', () => refineDraft(id));
+    box.querySelector('.refine-input').addEventListener('keydown', e => { if (e.key === 'Enter') refineDraft(id); });
+  }
+}
+
+// Refine: apply free-text feedback to the currently-shown draft via a fresh
+// Gemini call (not a template — there's no deterministic way to apply an
+// arbitrary instruction). On failure, re-render the pre-refine draft rather
+// than losing it.
+async function refineDraft(id) {
+  const input = document.getElementById(`refine-input-${id}`);
+  const instruction = input.value.trim();
+  if (!instruction) return;
+  const current = AI_DRAFTS[id];
+  const box = document.getElementById(`ai-draft-${id}`);
+  box.innerHTML = `<div class="eh">Contract &amp; Legal Agent &middot; refining live with Gemini…</div>
+    <div class="draft-body" style="color:var(--muted); font-style:italic;">Applying: &ldquo;${esc(instruction)}&rdquo;…</div>`;
+  try {
+    const draft = await fetch(`${API}/api/alerts/${id}/refine-draft`, { method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ ...current, instruction }) }).then(r => r.json());
+    if (draft.error) throw new Error(draft.error);
+    AI_DRAFTS[id] = draft;
+    DRAFTS[id] = flattenDraft(draft);
+    renderDraftView(id);
+  } catch (e) {
+    renderDraftView(id);
+    const refineBox = document.getElementById(`ai-draft-${id}`).querySelector('.refine-row');
+    if (refineBox) {
+      const err = document.createElement('div');
+      err.className = 'refine-error';
+      err.textContent = `Could not refine: ${e.message}`;
+      refineBox.after(err);
+    }
   }
 }
 
@@ -2629,9 +2671,39 @@ function rvRender() {
   document.querySelectorAll('.rv-approve').forEach(b => b.addEventListener('click', () => rvEnterConfirmSend(b.dataset.id)));
   document.querySelectorAll('.rv-edits').forEach(b => b.addEventListener('click', () => rvAct(b.dataset.id, 'request_edits')));
   document.querySelectorAll('.rv-edit').forEach(b => b.addEventListener('click', () => rvEnterEdit(b.dataset.id)));
+  document.querySelectorAll('.rv-refine-btn').forEach(b => b.addEventListener('click', () => rvRefine(b.dataset.id)));
+  document.querySelectorAll('[id^="rv-refine-input-"]').forEach(inp => {
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') rvRefine(inp.id.replace('rv-refine-input-', '')); });
+  });
   document.querySelectorAll('.rc-r-field input[data-field]').forEach(inp => {
     inp.addEventListener('blur', () => rvSaveField(inp.dataset.id, inp.dataset.field, inp.value));
   });
+}
+// Refine: apply free-text feedback to a pending item via a fresh Gemini
+// call, saving the result in place. No deterministic fallback exists for an
+// arbitrary instruction — on failure, restore the working buttons rather
+// than leaving the card stuck on an error-only view.
+async function rvRefine(id) {
+  const input = document.getElementById(`rv-refine-input-${id}`);
+  const instruction = input.value.trim();
+  if (!instruction) return;
+  const box = document.getElementById(`rv-actions-${id}`);
+  box.innerHTML = `<span class="rc-r-send-note">Refining with Gemini: &ldquo;${esc(instruction)}&rdquo;…</span>`;
+  try {
+    const res = await fetch(`${API}/api/review/${id}/refine`, { method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ instruction }) }).then(r => r.json());
+    if (res.error) throw new Error(res.error);
+    rvLoadQueue();
+  } catch (e) {
+    box.innerHTML = `
+      <button class="btn primary rv-approve" data-id="${id}">Approve &amp; send</button>
+      <button class="btn ghost rv-edits" data-id="${id}">Request edits</button>
+      <button class="btn ghost rv-edit" data-id="${id}">Edit draft</button>
+      <div class="refine-error">Could not refine: ${esc(e.message)}</div>`;
+    box.querySelector('.rv-approve').addEventListener('click', () => rvEnterConfirmSend(id));
+    box.querySelector('.rv-edits').addEventListener('click', () => rvAct(id, 'request_edits'));
+    box.querySelector('.rv-edit').addEventListener('click', () => rvEnterEdit(id));
+  }
 }
 function rvCard(i) {
   const statusLabel = { pending: 'Pending', sent: 'Sent', needs_edits: 'Needs edits' }[i.status];
@@ -2650,7 +2722,12 @@ function rvCard(i) {
     </div>
     ${fieldsHtml}
     <div class="rc-r-draft" id="rv-draft-${i.id}">${rvFmt(i.body)}</div>
-    ${i.status === 'pending' ? `<div class="rc-r-actions" id="rv-actions-${i.id}">
+    ${i.status === 'pending' ? `
+      <div class="refine-row">
+        <input type="text" class="refine-input" id="rv-refine-input-${i.id}" placeholder="Ask for a tweak — e.g. &quot;make it shorter&quot;, &quot;more urgent&quot;…" />
+        <button class="btn small rv-refine-btn" data-id="${i.id}">Refine</button>
+      </div>
+      <div class="rc-r-actions" id="rv-actions-${i.id}">
         <button class="btn primary rv-approve" data-id="${i.id}">Approve &amp; send</button>
         <button class="btn ghost rv-edits" data-id="${i.id}">Request edits</button>
         <button class="btn ghost rv-edit" data-id="${i.id}">Edit draft</button>
