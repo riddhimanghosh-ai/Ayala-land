@@ -11,6 +11,7 @@ from contract_agent.config import DEMO_TODAY
 from contract_agent.tools.contract_store import (
     all_contracts, find_by_counterparty, get_contract,
 )
+from contract_agent.tools.drafts import _recipient
 from contract_agent.tools.portfolio import parse_value
 
 _DEMO_TODAY = date.fromisoformat(DEMO_TODAY)
@@ -287,6 +288,88 @@ def buyer_documents(contract_id: str) -> dict:
                          "ref": g.replace("TCT No. ", ""), "available": idx >= 3,
                          "url": f"/api/buyer/{c['id']}/paper/tct"})
     return {"contract_id": c["id"], "documents": docs}
+
+
+# Buyer-facing document types the portal can request on the buyer's behalf —
+# a deterministic template is enough here (it's a routine internal task
+# notification, not a persuasive external communication), so no LLM call.
+_DOC_REQUEST_LABELS = {
+    "soa": "Statement of Account",
+    "title_copy": "Copy of Title / TCT",
+    "full_payment_cert": "Certificate of Full Payment",
+    "tax_declaration": "Tax Declaration",
+}
+
+
+def compose_document_request(contract_id: str, doc_type: str, note: str = "") -> dict:
+    """Compose an internal task notification for a buyer's self-service
+    document request, ready to route into the Review Queue. Legal reviews
+    and forwards it to the Amicassa CSD desk that actually prepares the
+    document — the same human-in-the-loop pattern as the buyer status-email
+    flow, just for an inbound request instead of an outbound status update."""
+    c = get_contract(contract_id)
+    if not c or c.get("type") != "Contract to Sell":
+        return {"error": f"No buyer contract found with id '{contract_id}'."}
+    label = _DOC_REQUEST_LABELS.get(doc_type, doc_type)
+    unit = c.get("unit") or "—"
+    project = c.get("project") or ""
+    body = (
+        f"Buyer {c['counterparty']} ({c['id']}, {unit}{', ' + project if project else ''}) "
+        f"has requested the following document via the Buyer Portal:\n\n"
+        f"Document requested: {label}\n"
+    )
+    if note:
+        body += f"Buyer's note: {note}\n"
+    body += "\nPlease prepare this document and send it to the buyer, or follow up if more information is needed."
+    return {
+        "to": "csd@ayalaland.com.ph",
+        "cc": "legal@ayalaland.com.ph",
+        "subject": f"Document request — {label} ({c['id']})",
+        "body": body,
+    }
+
+
+def compose_payment_nudge(contract_id: str) -> dict:
+    """Compose a proactive amortization reminder for a buyer whose payment is
+    due-soon or overdue — reduces how many Obligations quietly slip into
+    'overdue' before anyone follows up. Deterministic template (a routine
+    reminder needs no persuasion, so no LLM call), routed through Legal like
+    every other buyer-facing communication."""
+    c = get_contract(contract_id)
+    if not c or c.get("type") != "Contract to Sell":
+        return {"error": f"No buyer contract found with id '{contract_id}'."}
+    salutation, _, to_email = _recipient(c["counterparty"], None)
+    unit = c.get("unit") or "your unit"
+    project = c.get("project") or ""
+    where = f"{unit}{', ' + project if project else ''}"
+    amort = c.get("amortization_monthly") or "your monthly amortization"
+    due = c.get("next_payment_due")
+    overdue = "arrears" in (c.get("amortization_status") or "").lower()
+
+    if overdue:
+        body = (
+            f"Dear {salutation},\n\n"
+            f"Our records show your account for {where} is currently in arrears. "
+            f"Please settle the outstanding balance of {amort} at your earliest convenience to keep your "
+            f"Contract to Sell in good standing and avoid it entering the statutory grace-period process "
+            f"under RA 6552 (Maceda Law).\n\n"
+            f"If you're facing difficulty completing payment, our Amicassa team can walk you through your "
+            f"options — please reach out at your convenience.\n\n"
+            f"Very truly yours,\n\nAmicassa Customer Service, on behalf of {project or 'Ayala Land'}."
+        )
+        subject = f"Account in arrears — {where} ({c['id']})"
+    else:
+        body = (
+            f"Dear {salutation},\n\n"
+            f"This is a friendly reminder that your next amortization payment of {amort} for {where} "
+            f"is due on {due or 'the upcoming due date'}. Keeping your account current helps your Contract "
+            f"to Sell stay on track toward title transfer.\n\n"
+            f"If you've already made this payment, please disregard this reminder.\n\n"
+            f"Very truly yours,\n\nAmicassa Customer Service, on behalf of {project or 'Ayala Land'}."
+        )
+        subject = f"Upcoming payment reminder — {where} ({c['id']})"
+
+    return {"to": to_email, "cc": "legal@ayalaland.com.ph", "subject": subject, "body": body}
 
 
 # Fields the synthetic-document renderer needs, in one place.

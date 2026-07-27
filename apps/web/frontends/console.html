@@ -338,7 +338,7 @@
   .route-row { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .route-note { font-size: 12px; color: var(--muted); font-style: italic; }
   .route-team-lbl { font-size: 12.5px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
-  .route-team-select { font-family: var(--f-display); font-size: 12.5px; padding: 5px 8px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); cursor: pointer; }
+  .route-team-select, .route-approver2-select { font-family: var(--f-display); font-size: 12.5px; padding: 5px 8px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); cursor: pointer; }
   .route-status { font-family: var(--f-mono); font-size: 11.5px; letter-spacing: 0.04em; display: inline-flex; align-items: center; gap: 8px; }
   .route-status.pending { color: var(--ink); }
   .route-status.sent { color: var(--ok, #0a7c53); }
@@ -528,6 +528,11 @@
   .rc-r-field input:read-only { background: var(--paper-2); color: var(--muted); }
   .rc-r-send-note { font-size: 12px; color: var(--muted); font-style: italic; }
   .rc-r-send-error { font-size: 12.5px; color: var(--warn); }
+  .rc-approvals { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
+  .rc-approvals-lbl { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-2); }
+  .rc-approval-chip { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .04em; padding: 3px 9px; border: 1px solid var(--rule); color: var(--muted); }
+  .rc-approval-chip.approved { color: var(--ok); border-color: var(--ok); }
+  .rc-approval-chip.pending { color: var(--warn); border-color: var(--warn); }
   .btn.confirm { background: var(--warn); border-color: var(--warn); color: #fff; }
   .btn.confirm:hover { background: #a5271d; border-color: #a5271d; }
   .gmail-chip { display: inline-flex; align-items: center; gap: 7px; font-family: var(--f-mono); font-size: 11px; letter-spacing: .04em; padding: 5px 11px; border: 1px solid var(--rule); margin: 10px 0 4px; }
@@ -636,6 +641,8 @@
   .obl-status-select.upcoming { color: var(--muted); border-color: var(--rule); }
   .obl-manual-badge { font-family: var(--f-mono); font-size: 8.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); border-radius: 3px; padding: 1px 4px; white-space: nowrap; cursor: pointer; }
   .obl-manual-badge:hover { background: var(--accent-soft); }
+  .obl-table td.col-action { white-space: nowrap; }
+  .obl-nudge-sent { font-family: var(--f-mono); font-size: 10.5px; color: var(--ok); white-space: nowrap; }
   .obl-tobl { color: var(--ink); font-size: 13px; line-height: 1.4; }
   .obl-tbasis { font-family: var(--f-mono); font-size: 10px; color: var(--muted); margin-top: 4px; }
   .obl-tc-id { font-family: var(--f-mono); font-size: 11px; color: var(--accent); }
@@ -1332,7 +1339,7 @@ function goTab(name) { document.querySelector(`.nav-item[data-tab="${name}"]`).c
 function initialTab() {
   const byPath = { '/csd': 'buyers', '/review': 'review', '/legal': 'portfolio' };
   const hash = (location.hash || '').replace('#', '');
-  const valid = ['portfolio','ingestion','alerts','chat','buyers','review','adk'];
+  const valid = ['portfolio','ingestion','alerts','obligations','chat','buyers','review','adk'];
   const target = valid.includes(hash) ? hash : (byPath[location.pathname] || 'portfolio');
   // A deep link from another persona app (e.g. a CSD chat citation) can pass
   // ?contract=ID to jump straight into that contract's Contract Detail tab.
@@ -1940,11 +1947,24 @@ async function showDraft(id, forceRegenerate) {
   }
 }
 
+// A high-severity alert (e.g. a breach notice with real financial exposure)
+// is exactly the case where one team's sign-off isn't enough — default a
+// second approver in rather than making the user think to ask for it.
+function alertDefaultSecondApprover(a, primaryTeam) {
+  if (a.sev !== 'high') return '';
+  return primaryTeam === 'legal' ? 'commercial' : 'legal';
+}
+
 function renderDraftView(id) {
   const a = ALERTS.find(x => x.id === id);
   const d = AI_DRAFTS[id];
   const box = document.getElementById(`ai-draft-${id}`);
   const routed = ROUTED[id];
+  const team = routeTeamFor(id, a.team);
+  if (ROUTE_TEAM[`${id}-2nd`] === undefined) ROUTE_TEAM[`${id}-2nd`] = alertDefaultSecondApprover(a, team);
+  const approver2 = ROUTE_TEAM[`${id}-2nd`];
+  const approver2Options = ['', ...Object.keys(TEAMS).filter(t => t !== team)]
+    .map(t => `<option value="${t}"${t === approver2 ? ' selected' : ''}>${t ? esc(TEAMS[t]) : '— none, single approval —'}</option>`).join('');
   const source = d.generated_by === 'ai'
     ? `<span class="draft-src ai">&#10024; Drafted live by Gemini</span>`
     : `<span class="draft-src fallback" title="Gemini call unavailable — showing the deterministic template instead">Template draft &middot; AI unavailable</span>`;
@@ -1968,16 +1988,22 @@ function renderDraftView(id) {
     </div>` : ''}
     <div class="route-row" id="route-row-${id}">
       ${routed
-        ? `<span class="route-status sent"><span class="rdot"></span>Routed to ${esc(TEAMS[routeTeamFor(id, a.team)] || a.team_label)} &middot; pending their review</span>
+        ? `<span class="route-status sent"><span class="rdot"></span>Routed to ${esc(TEAMS[team] || a.team_label)}${approver2 ? ` &amp; ${esc(TEAMS[approver2])}` : ''} &middot; pending review</span>
            <a href="/review" target="_blank" class="doc-link" style="margin-left:6px;">Open Review Queue &#8599;</a>`
-        : `<label class="route-team-lbl">Route to ${teamSelect(id, routeTeamFor(id, a.team))}</label>
+        : `<label class="route-team-lbl">Route to ${teamSelect(id, team)}</label>
+           <label class="route-team-lbl">Also require approval from <select class="route-approver2-select" data-id="${id}">${approver2Options}</select></label>
            <button class="btn primary send-btn" data-id="${id}">Send for review</button>
            <button class="btn small edit-btn" data-id="${id}">Edit draft</button>
            <button class="btn small regen-btn" data-id="${id}">&#8635; Regenerate</button>
-           <span class="route-note">Suggested: <b>${esc(a.team_label)}</b> &middot; change the team above if it should go elsewhere</span>`}
+           <span class="route-note">Suggested: <b>${esc(a.team_label)}</b> &middot; change the team above if it should go elsewhere${approver2 ? ' · both teams must sign off before this can be sent' : ''}</span>`}
     </div>`;
   if (!routed) {
-    box.querySelector('.route-team-select').addEventListener('change', e => { ROUTE_TEAM[id] = e.target.value; });
+    box.querySelector('.route-team-select').addEventListener('change', e => {
+      ROUTE_TEAM[id] = e.target.value;
+      ROUTE_TEAM[`${id}-2nd`] = alertDefaultSecondApprover(a, e.target.value);
+      renderDraftView(id);
+    });
+    box.querySelector('.route-approver2-select').addEventListener('change', e => { ROUTE_TEAM[`${id}-2nd`] = e.target.value; });
     box.querySelector('.send-btn').addEventListener('click', () => routeToReview(id));
     box.querySelector('.edit-btn').addEventListener('click', () => editDraft(id));
     box.querySelector('.regen-btn').addEventListener('click', () => showDraft(id, true));
@@ -2055,18 +2081,19 @@ function renderDraftEdited(id) {
 async function routeToReview(id) {
   const a = ALERTS.find(x => x.id === id);
   const team = routeTeamFor(id, a.team);
+  const approver2 = ROUTE_TEAM[`${id}-2nd`];
   const row = document.getElementById(`route-row-${id}`);
-  row.innerHTML = `<span class="route-status pending">Submitting to ${esc(TEAMS[team] || team)}…</span>`;
+  row.innerHTML = `<span class="route-status pending">Submitting to ${esc(TEAMS[team] || team)}${approver2 ? ` &amp; ${esc(TEAMS[approver2])}` : ''}…</span>`;
   try {
     const d = AI_DRAFTS[id] || {};
     const item = await fetch('/api/review/submit', { method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({
         contract_id: id, contract_title: a.title, team,
         to: d.to, cc: d.cc, subject: d.subject, body: DRAFTS[id],
+        additional_approvers: approver2 ? [approver2] : [],
       }) }).then(r => r.json());
     ROUTED[id] = true;
-    row.innerHTML = `<span class="route-status sent"><span class="rdot"></span>Routed to ${esc(item.team_label)} &middot; pending their review</span>
-      <a href="/review" target="_blank" class="doc-link" style="margin-left:6px;">Open Review Queue &#8599;</a>`;
+    renderDraftView(id);
     // Reflect the routed state on the card's primary button too.
     const toggle = document.querySelector(`.draft-toggle[data-id="${id}"]`);
     if (toggle) { toggle.textContent = 'Routed ✓'; toggle.classList.add('routed'); }
@@ -2207,6 +2234,25 @@ function renderOblChips() {
   }));
 }
 
+// A payment nudge only makes sense for the buyer-owed amortization
+// obligation, and only once it's actually due-soon or overdue — nudging a
+// buyer who isn't due yet would just be noise.
+function nudgeEligible(o) {
+  return o.owner === 'Buyer' && o.basis === 'Art. 2 — Payment Terms' && (o.status === 'due-soon' || o.status === 'overdue');
+}
+async function sendPaymentNudge(contractId, btn) {
+  const original = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+  try {
+    const item = await fetch(`${API}/api/obligations/${contractId}/payment-nudge`, { method: 'POST' }).then(r => r.json());
+    if (item.error) throw new Error(item.error);
+    btn.outerHTML = `<span class="obl-nudge-sent">Routed to ${esc(item.team_label)} &#10003;</span>`;
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = 'Retry nudge';
+  }
+}
 function renderObl() {
   if (!OBL_DATA) return;
   renderOblChips();
@@ -2222,7 +2268,7 @@ function renderObl() {
     <table class="obl-table">
       <thead><tr>
         <th class="col-status">Status</th><th>Obligation</th>
-        <th class="col-contract">Contract</th><th class="col-owner">Owner</th><th class="col-due">Due</th>
+        <th class="col-contract">Contract</th><th class="col-owner">Owner</th><th class="col-due">Due</th><th class="col-action"></th>
       </tr></thead>
       <tbody>
         ${rows.map(o => `
@@ -2239,9 +2285,13 @@ function renderObl() {
             <td class="col-contract"><div class="obl-tc-id">${esc(o.contract_id)}</div><div class="obl-tc-title">${esc(o.contract_title)}</div></td>
             <td class="col-owner">${esc(o.owner)}</td>
             <td class="due-cell"><span class="obl-due">${o.due || '—'}</span>${o.due ? `<div style="margin-top:3px;">${oblDaysBadge(o.due)}</div>` : ''}</td>
+            <td class="col-action">${nudgeEligible(o) ? `<button class="btn small obl-nudge-btn" data-cid="${esc(o.contract_id)}">Send nudge</button>` : ''}</td>
           </tr>`).join('')}
       </tbody>
     </table>` : '<div class="obl-empty">No obligations match these filters.</div>';
+  document.querySelectorAll('#obl-list .obl-nudge-btn').forEach(btn => {
+    btn.addEventListener('click', e => { e.stopPropagation(); sendPaymentNudge(btn.dataset.cid, btn); });
+  });
   document.querySelectorAll('#obl-list tbody tr[data-cid]').forEach(tr =>
     tr.addEventListener('click', () => openContract(tr.dataset.cid)));
   document.querySelectorAll('#obl-list .obl-status-select').forEach(sel => {
@@ -2624,6 +2674,12 @@ let rvTeam = localStorage.getItem('review_team') || 'legal';
 if (!RV_TEAM_ORDER.includes(rvTeam)) rvTeam = 'legal';
 let rvItemsAll = [];
 let rvQuery = '';
+// An item with a multi-team approval chain (e.g. a high-severity alert
+// pushback needing both Legal and Commercial to sign off) shows up under
+// every team in that chain, not just its primary owner.
+function rvItemInTeam(i, team) {
+  return i.approvals ? i.approvals.some(a => a.team === team) : i.team === team;
+}
 
 function rvFmt(text) {
   return esc(text)
@@ -2647,18 +2703,18 @@ async function rvLoadQueue() {
     ? `<span class="gmail-chip on"><span class="dot"></span>Gmail connected — sending is live</span>`
     : `<span class="gmail-chip off"><span class="dot"></span>Gmail not configured — add GMAIL_ADDRESS / GMAIL_APP_PASSWORD to .env to enable real sending</span>`;
   const teams = data.teams;
-  const counts = {}; RV_TEAM_ORDER.forEach(t => counts[t] = data.items.filter(i => i.team === t && i.status === 'pending').length);
+  const counts = {}; RV_TEAM_ORDER.forEach(t => counts[t] = data.items.filter(i => rvItemInTeam(i, t) && i.status === 'pending').length);
   document.getElementById('team-buttons').innerHTML = RV_TEAM_ORDER.map(t => `
     <button class="team-btn ${t === rvTeam ? 'active' : ''}" data-team="${t}">${esc(teams[t])}${counts[t] ? `<span class="count">${counts[t]}</span>` : ''}</button>`).join('');
   document.querySelectorAll('#team-buttons .team-btn').forEach(b => b.addEventListener('click', () => {
     rvTeam = b.dataset.team; localStorage.setItem('review_team', rvTeam);
     document.querySelectorAll('#team-buttons .team-btn').forEach(x => x.classList.toggle('active', x.dataset.team === rvTeam));
-    rvItemsAll = data.items.filter(i => i.team === rvTeam); rvRender();
+    rvItemsAll = data.items.filter(i => rvItemInTeam(i, rvTeam)); rvRender();
   }));
   const totalPending = data.items.filter(i => i.status === 'pending').length;
   const badge = document.getElementById('nav-review-badge');
   if (badge) { if (totalPending) { badge.style.display = ''; badge.textContent = totalPending; } else badge.style.display = 'none'; }
-  rvItemsAll = data.items.filter(i => i.team === rvTeam); rvRender();
+  rvItemsAll = data.items.filter(i => rvItemInTeam(i, rvTeam)); rvRender();
 }
 function rvRender() {
   const q = rvQuery.trim().toLowerCase();
@@ -2669,6 +2725,7 @@ function rvRender() {
   document.getElementById('pending-list').innerHTML = pending.length ? pending.map(rvCard).join('') : '<div class="empty">Nothing waiting on this team right now.</div>';
   document.getElementById('resolved-list').innerHTML = resolved.length ? resolved.map(rvCard).join('') : '<div class="empty">No resolved items yet.</div>';
   document.querySelectorAll('.rv-approve').forEach(b => b.addEventListener('click', () => rvEnterConfirmSend(b.dataset.id)));
+  document.querySelectorAll('.rv-team-approve').forEach(b => b.addEventListener('click', () => rvTeamApprove(b.dataset.id)));
   document.querySelectorAll('.rv-edits').forEach(b => b.addEventListener('click', () => rvAct(b.dataset.id, 'request_edits')));
   document.querySelectorAll('.rv-edit').forEach(b => b.addEventListener('click', () => rvEnterEdit(b.dataset.id)));
   document.querySelectorAll('.rv-refine-btn').forEach(b => b.addEventListener('click', () => rvRefine(b.dataset.id)));
@@ -2705,6 +2762,34 @@ async function rvRefine(id) {
     box.querySelector('.rv-edit').addEventListener('click', () => rvEnterEdit(id));
   }
 }
+// Multi-approver items (e.g. a high-severity alert routed to both Legal and
+// Commercial) show every required team's sign-off status, and the final
+// "Approve & send" only appears once all of them are in.
+function rvApprovalsHtml(i) {
+  if (!i.approvals) return '';
+  return `<div class="rc-approvals">
+    <span class="rc-approvals-lbl">Approvals</span>
+    ${i.approvals.map(a => `<span class="rc-approval-chip ${a.status}">${esc(a.team_label)}${a.status === 'approved' ? ' &#10003;' : ' &#8987;'}</span>`).join('')}
+  </div>`;
+}
+function rvActionsHtml(i) {
+  const myEntry = i.approvals && i.approvals.find(a => a.team === rvTeam);
+  const allDone = !i.approvals || i.approvals.every(a => a.status === 'approved');
+  if (i.approvals && !allDone && myEntry && myEntry.status === 'pending') {
+    return `<button class="btn primary rv-team-approve" data-id="${i.id}">Approve (${esc(TEAMS[rvTeam] || rvTeam)} sign-off)</button>
+      <button class="btn ghost rv-edits" data-id="${i.id}">Request edits</button>
+      <button class="btn ghost rv-edit" data-id="${i.id}">Edit draft</button>`;
+  }
+  if (i.approvals && !allDone) {
+    const waiting = i.approvals.filter(a => a.status !== 'approved').map(a => a.team_label).join(', ');
+    return `<span class="rc-r-send-note">Your team has approved &middot; waiting on ${esc(waiting)}</span>
+      <button class="btn ghost rv-edits" data-id="${i.id}">Request edits</button>
+      <button class="btn ghost rv-edit" data-id="${i.id}">Edit draft</button>`;
+  }
+  return `<button class="btn primary rv-approve" data-id="${i.id}">Approve &amp; send</button>
+    <button class="btn ghost rv-edits" data-id="${i.id}">Request edits</button>
+    <button class="btn ghost rv-edit" data-id="${i.id}">Edit draft</button>`;
+}
 function rvCard(i) {
   const statusLabel = { pending: 'Pending', sent: 'Sent', needs_edits: 'Needs edits' }[i.status];
   const editable = i.status === 'pending';
@@ -2721,18 +2806,27 @@ function rvCard(i) {
       <span class="rc-r-status ${i.status}">${statusLabel}</span>
     </div>
     ${fieldsHtml}
+    ${rvApprovalsHtml(i)}
     <div class="rc-r-draft" id="rv-draft-${i.id}">${rvFmt(i.body)}</div>
     ${i.status === 'pending' ? `
       <div class="refine-row">
         <input type="text" class="refine-input" id="rv-refine-input-${i.id}" placeholder="Ask for a tweak — e.g. &quot;make it shorter&quot;, &quot;more urgent&quot;…" />
         <button class="btn small rv-refine-btn" data-id="${i.id}">Refine</button>
       </div>
-      <div class="rc-r-actions" id="rv-actions-${i.id}">
-        <button class="btn primary rv-approve" data-id="${i.id}">Approve &amp; send</button>
-        <button class="btn ghost rv-edits" data-id="${i.id}">Request edits</button>
-        <button class="btn ghost rv-edit" data-id="${i.id}">Edit draft</button>
-      </div>` : `<div class="rc-r-meta">Resolved ${rvTimeAgo(i.resolved_at)}${i.sent_via ? ` &middot; sent via ${esc(i.sent_via)}` : ''}</div>`}
+      <div class="rc-r-actions" id="rv-actions-${i.id}">${rvActionsHtml(i)}</div>` : `<div class="rc-r-meta">Resolved ${rvTimeAgo(i.resolved_at)}${i.sent_via ? ` &middot; sent via ${esc(i.sent_via)}` : ''}</div>`}
   </div>`;
+}
+async function rvTeamApprove(id) {
+  const box = document.getElementById(`rv-actions-${id}`);
+  box.innerHTML = `<span class="rc-r-send-note">Recording approval…</span>`;
+  try {
+    const res = await fetch(`${API}/api/review/${id}/approve`, { method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ team: rvTeam }) }).then(r => r.json());
+    if (res.error) throw new Error(res.error);
+    rvLoadQueue();
+  } catch (e) {
+    box.innerHTML = `<span class="rc-r-send-error">Could not record approval: ${esc(e.message)}</span>`;
+  }
 }
 async function rvSaveField(id, field, value) {
   await fetch(`${API}/api/review/${id}/edit`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ [field]: value }) });

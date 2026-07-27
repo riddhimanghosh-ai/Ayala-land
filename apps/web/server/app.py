@@ -46,11 +46,12 @@ from contract_agent.tools.playbook import playbook_review
 from contract_agent.tools.portfolio import TEAMS, portfolio_stats
 from contract_agent.tools.mailer import MailerNotConfigured, is_configured as is_mailer_configured, send_email
 from contract_agent.tools.review_queue import (
-    get_item, list_queue, mark_sent, resolve_item, seed_demo_queue,
-    submit_for_review, update_fields,
+    all_approved, approve_item, get_item, list_queue, mark_sent, resolve_item,
+    seed_demo_queue, submit_for_review, update_fields,
 )
 from contract_agent.tools.titles import (
     all_buyer_contracts, buyer_documents, buyer_full_detail, buyer_paper_context,
+    compose_document_request, compose_payment_nudge,
 )
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontends"
@@ -338,6 +339,23 @@ def api_obligations():
     }
 
 
+@app.post("/api/obligations/{contract_id}/payment-nudge")
+def api_payment_nudge(contract_id: str):
+    """Proactively remind a buyer whose amortization is due-soon or overdue,
+    routed through the Review Queue like every other buyer-facing message —
+    the point is to catch it before it becomes an overdue obligation someone
+    has to chase after the fact."""
+    draft = compose_payment_nudge(contract_id)
+    if "error" in draft:
+        return draft
+    c = get_contract(contract_id)
+    return submit_for_review(
+        contract_id, f"Payment nudge · {c.get('unit') or contract_id}", "legal",
+        draft["to"], draft["cc"], draft["subject"], draft["body"],
+        requested_by="Amicassa / Post-Sales",
+    )
+
+
 @lru_cache(maxsize=64)
 def _pdf_page_count(contract_id: str) -> int:
     """Total pages in a contract's source PDF — powers the viewer's page nav.
@@ -415,6 +433,28 @@ def api_buyer_detail(contract_id: str):
 @app.get("/api/buyer/{contract_id}/docs")
 def api_buyer_docs(contract_id: str):
     return buyer_documents(contract_id)
+
+
+class DocumentRequestRequest(BaseModel):
+    doc_type: str
+    note: str = ""
+
+
+@app.post("/api/buyer/{contract_id}/request-document")
+def api_buyer_request_document(contract_id: str, req: DocumentRequestRequest):
+    """Buyer self-service: request a document (SOA, title copy, etc.) from
+    the portal. Composed as an internal task and routed straight into the
+    Review Queue for Legal to forward to the Amicassa CSD desk — same
+    human-in-the-loop guarantee as every other outbound communication."""
+    draft = compose_document_request(contract_id, req.doc_type, req.note)
+    if "error" in draft:
+        return draft
+    c = get_contract(contract_id)
+    return submit_for_review(
+        contract_id, f"Document request · {c.get('unit') or contract_id}", "legal",
+        draft["to"], draft["cc"], draft["subject"], draft["body"],
+        requested_by="Buyer Portal",
+    )
 
 
 def _paper_page(title: str, seal: str, meta: list[tuple[str, str]], body_html: str,
@@ -521,6 +561,7 @@ class ReviewSubmitRequest(BaseModel):
     subject: str = ""
     body: str = ""
     requested_by: str = "Amicassa / Post-Sales"
+    additional_approvers: list[str] = []
 
 
 class ReviewActionRequest(BaseModel):
@@ -539,6 +580,7 @@ def api_review_submit(req: ReviewSubmitRequest):
     return submit_for_review(
         req.contract_id, req.contract_title, req.team,
         req.to, req.cc, req.subject, req.body, req.requested_by,
+        req.additional_approvers,
     )
 
 
@@ -581,6 +623,19 @@ def api_review_refine(item_id: str, req: ReviewRefineRequest):
                           subject=revised.get("subject"), body=revised.get("body"))
 
 
+class ReviewApproveRequest(BaseModel):
+    team: str
+
+
+@app.post("/api/review/{item_id}/approve")
+def api_review_approve(item_id: str, req: ReviewApproveRequest):
+    """Record one team's sign-off on a multi-approver item (e.g. a
+    high-severity alert routed to both Legal and Commercial). Does not send
+    anything — sending is still the separate /send step, and is blocked
+    until every required team has approved."""
+    return approve_item(item_id, req.team)
+
+
 @app.post("/api/review/{item_id}/send")
 def api_review_send(item_id: str):
     """Approve & send, for real — sends the item's current To/Cc/Subject/body
@@ -591,6 +646,9 @@ def api_review_send(item_id: str):
         return {"error": f"No review item found with id '{item_id}'."}
     if item["status"] != "pending":
         return {"error": "Only pending items can be sent."}
+    if not all_approved(item):
+        pending = [a["team_label"] for a in item["approvals"] if a["status"] != "approved"]
+        return {"error": f"Still awaiting approval from: {', '.join(pending)}."}
     try:
         result = send_email(item["to"], item["cc"], item["subject"], item["body"])
     except MailerNotConfigured as e:

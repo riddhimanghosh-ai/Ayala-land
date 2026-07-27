@@ -37,9 +37,23 @@ def submit_for_review(
     subject: str = "",
     body: str = "",
     requested_by: str = "Amicassa / Post-Sales",
+    additional_approvers: list[str] | None = None,
 ) -> dict:
-    """Create a new pending review item and return it."""
+    """Create a new pending review item and return it.
+
+    additional_approvers: extra team keys (beyond the primary `team`) that
+    must also sign off before this item can be sent — e.g. a high-severity
+    redline pushback that needs both Legal and Commercial to agree before it
+    goes out. When given, the item carries an `approvals` list and `/send`
+    is blocked until every entry in it is "approved"."""
     item_id = uuid.uuid4().hex[:10]
+    approvals = None
+    if additional_approvers:
+        approver_teams = [team] + [t for t in additional_approvers if t != team]
+        approvals = [
+            {"team": t, "team_label": TEAMS.get(t, t), "status": "pending", "approved_at": None}
+            for t in approver_teams
+        ]
     item = {
         "id": item_id,
         "contract_id": contract_id,
@@ -55,17 +69,53 @@ def submit_for_review(
         "submitted_at": _now(),
         "resolved_at": None,
         "sent_via": None,
+        "approvals": approvals,
     }
     _QUEUE[item_id] = item
     return item
 
 
+def _teams_for(item: dict) -> list[str]:
+    """Every team an item should appear under — just the primary team, or
+    every team in its approval chain if it has one."""
+    if item.get("approvals"):
+        return [a["team"] for a in item["approvals"]]
+    return [item["team"]]
+
+
 def list_queue(team: str | None = None) -> list[dict]:
-    """List review items, optionally filtered to one team. Newest first."""
+    """List review items, optionally filtered to one team. An item with a
+    multi-team approval chain shows up for every team in that chain, not
+    just its primary owner. Newest first."""
     items = list(_QUEUE.values())
     if team:
-        items = [i for i in items if i["team"] == team]
+        items = [i for i in items if team in _teams_for(i)]
     return sorted(items, key=lambda i: i["submitted_at"], reverse=True)
+
+
+def approve_item(item_id: str, team: str) -> dict:
+    """Record one team's sign-off on a multi-approver item. Sending is still
+    a separate, explicit step — this only marks that this team's approval is
+    in, not that the item is sent."""
+    item = _QUEUE.get(item_id)
+    if not item:
+        return {"error": f"No review item found with id '{item_id}'."}
+    if item["status"] != "pending":
+        return {"error": "Only pending items can be approved."}
+    approvals = item.get("approvals")
+    if not approvals:
+        return {"error": "This item does not require multi-team approval."}
+    entry = next((a for a in approvals if a["team"] == team), None)
+    if not entry:
+        return {"error": f"Team '{team}' is not part of this item's approval chain."}
+    entry["status"] = "approved"
+    entry["approved_at"] = _now()
+    return item
+
+
+def all_approved(item: dict) -> bool:
+    approvals = item.get("approvals")
+    return not approvals or all(a["status"] == "approved" for a in approvals)
 
 
 def get_item(item_id: str) -> dict | None:
@@ -248,18 +298,29 @@ def seed_demo_queue(force: bool = False) -> None:
             "submitted_at": seed["submitted_at"],
             "resolved_at": resolved_at,
             "sent_via": "gmail_smtp" if status == "sent" else None,
+            "approvals": None,
         }
 
 
 def update_fields(item_id: str, **fields) -> dict:
     """Let the reviewing team hand-edit a pending item's To/Cc/Subject/body
     in place before sending. Only pending items are editable — resolved ones
-    are a closed record of what was actually sent (or the decision made)."""
+    are a closed record of what was actually sent (or the decision made).
+
+    If the item has a multi-team approval chain, any content change resets
+    every approval back to pending — a team that signed off on one version
+    of the letter shouldn't be treated as having approved a different one."""
     item = _QUEUE.get(item_id)
     if not item:
         return {"error": f"No review item found with id '{item_id}'."}
     if item["status"] != "pending":
         return {"error": "Only pending items can be edited."}
+    changed = any(fields.get(key) is not None and fields[key] != item.get(key)
+                  for key in ("to", "cc", "subject", "body"))
+    if changed and item.get("approvals"):
+        for a in item["approvals"]:
+            a["status"] = "pending"
+            a["approved_at"] = None
     for key in ("to", "cc", "subject", "body"):
         if key in fields and fields[key] is not None:
             item[key] = fields[key]

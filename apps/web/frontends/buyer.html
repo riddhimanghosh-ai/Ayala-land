@@ -93,6 +93,12 @@
   .bp-doc.unavailable { color: var(--muted-2); background: var(--paper); border-style: dashed; cursor: default; }
   .bp-doc.unavailable .bp-doc-id { color: var(--muted-2); }
   .bp-doc.unavailable .arr { color: var(--muted-2); }
+  /* request-a-document */
+  .doc-req { display: flex; gap: 8px; margin: 0 0 8px; flex-wrap: wrap; }
+  .doc-req select { border: 1px solid var(--rule); background: var(--paper); padding: 8px 10px; font-family: var(--f-display); font-size: 12.5px; color: var(--ink); outline: none; border-radius: 5px; }
+  .doc-req select:focus { border-color: var(--accent); }
+  .doc-req input { flex: 1; min-width: 160px; border: 1px solid var(--rule); background: var(--paper); padding: 8px 10px; font: inherit; font-size: 12.5px; outline: none; border-radius: 5px; }
+  .doc-req input:focus { border-color: var(--accent); }
   /* compact progress tracker */
   .bstep { display: grid; grid-template-columns: 14px 1fr; gap: 11px; padding: 5px 0; align-items: start; }
   .bmark { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--rule); background: var(--paper); margin-top: 3px; }
@@ -259,12 +265,25 @@ function render(d){
     ${bsteps}
     ${noteHtml}
     <div class="bp-h">My documents</div>
-    <div class="bp-docs" id="bp-docs"><div class="typing">Loading your documents…</div></div>`;
+    <div class="bp-docs" id="bp-docs"><div class="typing">Loading your documents…</div></div>
+    <div class="bp-h">Request a document</div>
+    <div class="doc-req">
+      <select id="doc-req-type">
+        <option value="soa">Statement of Account</option>
+        <option value="title_copy">Copy of Title / TCT</option>
+        <option value="full_payment_cert">Certificate of Full Payment</option>
+        <option value="tax_declaration">Tax Declaration</option>
+      </select>
+      <input id="doc-req-note" placeholder="Optional note — e.g. what it's for, or a deadline…" />
+      <button class="btn primary" id="doc-req-btn">Request</button>
+    </div>
+    <div id="doc-req-status"></div>`;
   document.getElementById('buyer-send').addEventListener('click', ()=>askBuyer());
   document.getElementById('buyer-input').addEventListener('keydown', e=>{ if(e.key==='Enter') askBuyer(); });
   document.querySelectorAll('.suggest button').forEach(b=>b.addEventListener('click', ()=>{
     document.getElementById('buyer-input').value = b.dataset.q; askBuyer();
   }));
+  document.getElementById('doc-req-btn').addEventListener('click', requestDocument);
   renderBuyerDocs(d.contract_id);
 
   /* ----- RIGHT: CSD internal ----- */
@@ -351,16 +370,48 @@ async function askBuyer(){
   }
 }
 
+/* ---- Buyer self-service: request a document (SOA, title copy, etc). Composed
+   deterministically (routine internal task, no persuasion needed) and routed
+   straight to the Review Queue, same human-in-the-loop guarantee as every
+   other outbound communication. ---- */
+async function requestDocument(){
+  const docType = document.getElementById('doc-req-type').value;
+  const note = document.getElementById('doc-req-note').value.trim();
+  const box = document.getElementById('doc-req-status');
+  const btn = document.getElementById('doc-req-btn');
+  btn.disabled = true;
+  box.innerHTML = `<div class="typing">Submitting your request…</div>`;
+  try{
+    const item = await fetch(`/api/buyer/${encodeURIComponent(CURRENT.contract_id)}/request-document`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({doc_type: docType, note})}).then(r=>r.json());
+    if (item.error) throw new Error(item.error);
+    document.getElementById('doc-req-note').value = '';
+    box.innerHTML = `<div class="resolved"><span class="dot"></span>Request sent · tracked as a task for our team</div>`;
+  }catch(e){
+    box.innerHTML = `<div class="typing" style="color:var(--warn);">Could not submit — is the server running?</div>`;
+  }finally{
+    btn.disabled = false;
+  }
+}
+
 /* ---- "Send status email · draft": the Gemini agent writes the email, grounded
    in this contract, then it routes into the Review queue (human-in-the-loop).
    Falls back to a template only if the agent can't be reached. ---- */
+// Synthetic placeholder address — same convention used server-side
+// (tools/drafts.py's _recipient()) since buyer contracts don't carry a real
+// email on file; a reviewer edits it in the Review Queue before sending.
+function buyerEmail(name){
+  const t = (name||'').trim().split(/\s+/);
+  return t.length < 2 ? 'buyer@email.com' : `${t[0].toLowerCase()}.${t[t.length-1].toLowerCase()}@email.com`;
+}
+
 async function sendStatusEmail(){
   const d = CURRENT, p = d.pipeline;
   const box = document.getElementById('status-route');
   box.innerHTML = `<div class="typing">✦ Agent is drafting the email…</div>`;
 
-  const header = `**To:** ${firstName(d.buyer)} (buyer, ${d.contract_id})\n`
-    + `**Subject:** Title transfer status — ${shortUnit(d.unit)}, ${d.project||''}\n\n`;
+  const subject = `Title transfer status — ${shortUnit(d.unit)}, ${d.project||''}`;
   const fallbackBody = `Dear ${firstName(d.buyer)},\n\nHere is the current status of your title transfer. ${p.agent_note}\n\n`
     + `We will proactively update you at each milestone. Thank you for your patience.\n\nAmicassa Customer Service, on behalf of ${d.project||'Ayala Land'}.`;
 
@@ -379,11 +430,12 @@ async function sendStatusEmail(){
     if (res.answer && !res.answer.startsWith('⚠️')) { body = res.answer.trim(); byAgent = true; }
   }catch(e){ /* keep template fallback */ }
 
-  const draft = header + body;
   box.innerHTML = `<div class="typing">Routing to Legal for review…</div>`;
   try{
     const item = await fetch('/api/review/submit', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({contract_id: d.contract_id, contract_title: `Buyer status · ${shortUnit(d.unit)}`, draft_text: draft, team: 'legal', requested_by: 'Amicassa CSD'})}).then(r=>r.json());
+      body: JSON.stringify({contract_id: d.contract_id, contract_title: `Buyer status · ${shortUnit(d.unit)}`,
+        to: buyerEmail(d.buyer), cc: 'legal@ayalaland.com.ph', subject, body,
+        team: 'legal', requested_by: 'Amicassa CSD'})}).then(r=>r.json());
     box.innerHTML = `<div class="resolved" style="border-color:var(--blue); color:var(--blue);"><span class="dot" style="background:var(--blue);"></span>${byAgent?'Agent-drafted':'Draft'} routed to ${esc(item.team_label)} · pending review</div>
       <a href="/review" target="_blank" style="font-family:var(--f-mono); font-size:11px; color:var(--accent); margin-left:10px;">Open Review Queue ↗</a>`;
   }catch(e){ box.innerHTML = `<div class="typing" style="color:var(--warn);">Could not route — is the server running?</div>`; }
