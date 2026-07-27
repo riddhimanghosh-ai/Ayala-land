@@ -63,11 +63,11 @@ Browser  →  FastAPI relay (apps/web, no AI logic of its own)  →  either:
 |---|---|---|
 | 01 | **Portfolio** | Stats (contracts in repository, expiring in 90 days, at risk, value under management), filterable table of all 14 contracts |
 | 02 | **Contract Detail** | Searchable/type-filterable contract picker; real multi-page PDF rendered via PDF.js; clicking a clause **highlights the exact source text** in the document; "Run live Document AI extraction" button; obligations + playbook + risk shown per contract; "Ask AI about this contract" jumps to a pre-scoped Q&A |
-| 03 | **Alerts & Routing** | Prioritized signal feed (renewal deadlines, SLA breaches, expiries, overdue obligations); filter by severity/team/type/signal; **"Draft response" generates a live Gemini-composed letter** (not a template) with a "✨ Drafted live by Gemini" badge, a "Regenerate" button, and a graceful template fallback if the model call fails; suggested-but-overridable team routing; "Send for review" creates a real Review Queue item |
+| 03 | **Alerts & Routing** | Prioritized signal feed (renewal deadlines, SLA breaches, expiries, overdue obligations); filter by severity/team/type/signal; **"Draft response" generates a live Gemini-composed letter** (not a template) with a "✨ Drafted live by Gemini" badge, a "Regenerate" button, and a graceful template fallback if the model call fails; **a "Refine" box lets you type a free-text tweak** (e.g. "make it shorter", "soften the tone") and Gemini revises the draft in place, keeping all other facts unchanged; suggested-but-overridable team routing; "Send for review" creates a real Review Queue item |
 | 04 | **Obligations & Deviations** | Portfolio-wide roll-up (53 tracked obligations across 14 contracts); status quick-filter chips; **manually override any obligation's status** (client-side only — resets on browser refresh, by design); playbook-deviation list (contract's actual terms vs. Ayala Land's standard position) |
 | 05 | **Ask · Q&A** | Natural-language Q&A over the whole portfolio or a scoped subset of contracts; citations link back to Contract Detail; orchestration trace shows which sub-agent/tool fired; "Route to Legal" sends an answer into the Review Queue |
 | 06 | **Buyers · CSD** | Searchable/filterable buyer directory (payment status, title stage, next due date); click a row for a full buyer detail split-screen |
-| 07 | **Review Queue** | Per-team (Legal/Procurement/Commercial) pending/resolved queue; **every item's To/Cc/Subject/body is editable inline**; "Approve & send" requires a second "Confirm send to `<address>`" click, then **actually sends via Gmail SMTP** if configured; "Request edits" / "Edit draft" otherwise |
+| 07 | **Review Queue** | Per-team (Legal/Procurement/Commercial) pending/resolved queue; **every item's To/Cc/Subject/body is editable inline**; **the same "Refine" box as Alerts** — type a tweak instruction and Gemini revises the item's draft and saves it in place; "Approve & send" requires a second "Confirm send to `<address>`" click, then **actually sends via Gmail SMTP** if configured; "Request edits" / "Edit draft" otherwise |
 | 08 | **Buyer portal (embedded)** | The exact same experience a real buyer sees, shown side-by-side for demo narration |
 | 09 | **Architecture** | The "how it's wired" story — channels, Gemini Enterprise platform, connector layer (target), systems of record (target), governance & trust panel |
 
@@ -94,6 +94,7 @@ Each is a real multi-page PDF (recitals, definitions, material clauses, boilerpl
 |---|---|---|---|
 | Chat / Q&A | Vertex AI Agent Engine | `AGENT_ENGINE_RESOURCE_NAME`, `GOOGLE_CLOUD_PROJECT` | Returns `⚠️ Could not reach the agent: {error}` in the chat reply — no crash, but no answer either |
 | Alerts draft generation | Gemini (direct call) | `GOOGLE_CLOUD_PROJECT`, `GEMINI_MODEL` | Falls back to the deterministic template composer (`tools/drafts.py`); UI shows "Template draft · AI unavailable" instead of the AI badge |
+| Draft refinement (Alerts + Review Queue "Refine" box) | Gemini (direct call) | `GOOGLE_CLOUD_PROJECT`, `GEMINI_MODEL` | **No deterministic fallback exists** for an arbitrary free-text instruction — shows a clear inline error and leaves the pre-refine draft unchanged |
 | Live document extraction | Document AI | `DOCAI_PROCESSOR_ID`, `DOCAI_LOCATION` | Falls back to the pre-extracted JSON fields already on disk; shows "Document AI not configured" note |
 | Q&A grounding/citations | Vertex AI Search | `VERTEX_SEARCH_ENGINE_ID`, `VERTEX_SEARCH_DATASTORE_ID` | Falls back to local keyword search over the synthetic contracts |
 | Review Queue "Approve & send" | Gmail SMTP | `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD` | Returns a clear inline error ("Gmail is not configured...") and **leaves the item pending** — never falsely marks it sent |
@@ -138,6 +139,7 @@ Each is a real multi-page PDF (recitals, definitions, material clauses, boilerpl
 | A6 | Click "Run live Document AI extraction" | Either shows extracted fields with confidence scores, or a clear "Document AI not configured" note — never an unhandled error | ☐ |
 | A7 | Go to **Alerts & Routing**, find any alert, click "Draft response" | Shows a "drafting live with Gemini…" loading state, then a full letter with To/Cc/Subject and a **"✨ Drafted live by Gemini"** badge (or the neutral fallback badge, never a raw error) | ☐ |
 | A8 | Click "Regenerate" on that same draft | Loading state reappears; resulting letter text is **noticeably different** from the first generation | ☐ |
+| A8a | Type an instruction into the "Refine" box below the draft (e.g. "make it shorter, 2 sentences max") and click Refine | Shows a "refining live with Gemini…" state, then a revised draft that's **noticeably shorter/different per the instruction**, with the same recipient, dates, and contract facts unchanged | ☐ |
 | A9 | Change the "Route to" team dropdown, then click "Send for review" | Confirms "Routed to `<the team you picked>`," not the originally-suggested one | ☐ |
 | A10 | Go to **Obligations**, click a status chip (e.g. "Overdue") | Table filters to only that status; count matches the chip's number | ☐ |
 | A11 | Change an obligation's status dropdown | Row updates immediately, "manual" badge appears, stat row counts update | ☐ |
@@ -145,6 +147,7 @@ Each is a real multi-page PDF (recitals, definitions, material clauses, boilerpl
 | A13 | Go to **Ask · Q&A**, ask "Which renewal notice deadlines have we missed?" | Get a grounded answer citing a specific contract ID; orchestration trace shows a sub-agent + tool call | ☐ |
 | A14 | Go to **Review Queue**, find the item routed in A9 | Appears under the correct team, with editable To/Cc/Subject fields and the full body | ☐ |
 | A15 | Edit the "To" field, click away | No page reload; value persists (refresh the page to confirm it saved) | ☐ |
+| A15a | Type an instruction into the item's "Refine" box (e.g. "make the tone more urgent, add a 3-day deadline") and click Refine | Shows a "Refining with Gemini…" state, then the item's body updates in place reflecting the instruction; still `pending` | ☐ |
 | A16 | Click "Approve & send" | Button changes to "Confirm send to `<address>`" — **does not send immediately** | ☐ |
 | A17 | Click "Confirm send to..." | If Gmail is configured: item moves to Recently Resolved, marked "sent via gmail_smtp." If not configured: clear red error message, item **stays pending** | ☐ |
 
