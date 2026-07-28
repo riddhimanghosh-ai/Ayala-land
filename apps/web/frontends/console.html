@@ -553,6 +553,32 @@
   .arch-cell:first-child { border-left: 0; }
   .arch-cell .ct { font-family: var(--f-display); font-weight: 500; font-size: 13px; color: var(--ink); letter-spacing: -0.01em; }
   .arch-cell .cs { font-size: 11.5px; color: var(--muted); line-height: 1.45; margin-top: 3px; }
+  /* Live-vs-target status. PRD §9.7: the connector layer and systems of record
+     are aspirational, not wired — the diagram must say so on its face. */
+  .arch-cell .st { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px;
+    font-family: var(--f-mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .arch-cell .st::before { content: ""; width: 5px; height: 5px; display: inline-block; }
+  .arch-cell .st.live { color: var(--ok); }
+  .arch-cell .st.live::before { background: var(--ok); }
+  .arch-cell .st.target { color: var(--muted-2); }
+  .arch-cell .st.target::before { border: 1px solid var(--muted-2); }
+  .arch-cell .st.part { color: var(--muted); }
+  .arch-cell .st.part::before { background: linear-gradient(90deg, var(--ok) 50%, transparent 50%); border: 1px solid var(--muted-2); }
+  .arch-layer.dark .st.live { color: #35A97B; }
+  .arch-layer.dark .st.live::before { background: #35A97B; }
+  .arch-layer.dark .st.target, .arch-layer.dark .st.part { color: var(--muted-2); }
+  .arch-legend { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; margin: 0 0 12px;
+    padding: 10px 14px; border: 1px solid var(--rule); background: var(--paper-2);
+    font-family: var(--f-mono); font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .arch-legend .k { display: inline-flex; align-items: center; gap: 6px; }
+  .arch-legend .k::before { content: ""; width: 6px; height: 6px; display: inline-block; }
+  .arch-legend .k.live { color: var(--ok); } .arch-legend .k.live::before { background: var(--ok); }
+  .arch-legend .k.target::before { border: 1px solid var(--muted-2); }
+  .arch-legend .k.part::before { background: linear-gradient(90deg, var(--ok) 50%, transparent 50%); border: 1px solid var(--muted-2); }
+  .gov.target-note { border-color: var(--rule); }
+  .gov .gov-status { font-family: var(--f-mono); font-size: 9px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted-2); display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; }
+  .gov .gov-status::before { content: ""; width: 5px; height: 5px; display: inline-block; border: 1px solid var(--muted-2); }
   .arch-layer.dark { background: var(--ink); border-color: var(--ink); }
   .arch-layer.dark .arch-rlabel { background: var(--ink-2); color: var(--muted-2); border-right-color: var(--muted); }
   .arch-layer.dark .arch-cell { border-left-color: rgba(255,255,255,.15); }
@@ -1111,66 +1137,81 @@
     <div>
       <div class="ph-eyebrow">Architecture</div>
       <h1>How it's wired</h1>
-      <p class="ph-sub">Five specialist sub-agents orchestrated by a Router via the Agent Development Kit. Sources on the left are target integrations; destinations on the right are today's routing.</p>
+      <p class="ph-sub">Five specialist sub-agents orchestrated by a Router via the Agent Development Kit. Every layer below is marked with what is actually wired in this build versus what the target architecture adds &mdash; the connector layer and the systems of record behind it are design intent, not live integrations.</p>
     </div>
   </div>
 
   <div class="arch-wrap">
     <div>
+      <div class="arch-legend">
+        <span class="k live">Live in this build</span>
+        <span class="k part">Partly live</span>
+        <span class="k target">Target &mdash; not yet connected</span>
+      </div>
       <div class="arch-stack">
         <div class="arch-layer">
           <div class="arch-rlabel">Channels &amp; users</div>
           <div class="arch-cells" style="grid-template-columns: repeat(4,1fr);">
-            <div class="arch-cell"><div class="ct">Legal &amp; Procurement</div><div class="cs">Gemini Enterprise app · agent gallery</div></div>
-            <div class="arch-cell"><div class="ct">Amicassa CSD agents</div><div class="cs">Console view · level-1 answers</div></div>
-            <div class="arch-cell"><div class="ct">Property buyers</div><div class="cs">Access Ayala Land portal · agent via API</div></div>
-            <div class="arch-cell"><div class="ct">Alerts &amp; digests</div><div class="cs">Gmail · Google Chat</div></div>
+            <div class="arch-cell"><div class="ct">Legal &amp; Procurement</div><div class="cs">This console, all tabs · target adds the Gemini Enterprise app &amp; agent gallery</div><div class="st part">Console live</div></div>
+            <div class="arch-cell"><div class="ct">Amicassa CSD agents</div><div class="cs">Console view · level-1 answers · opens on Buyers · CSD</div><div class="st live">Live</div></div>
+            <div class="arch-cell"><div class="ct">Property buyers</div><div class="cs">Scoped self-service portal · target adds Access Ayala Land SSO</div><div class="st part">Portal live</div></div>
+            <div class="arch-cell"><div class="ct">Alerts &amp; digests</div><div class="cs">Approved Review Queue items send over Gmail SMTP once credentials are set</div><div class="st live">Live</div></div>
           </div>
         </div>
         <div class="arch-flow"><span>&#8595; Prompts · approvals · actions</span><span class="r">Grounded answers with citations &#8593;</span></div>
         <div class="arch-layer dark">
           <div class="arch-rlabel">Gemini Enterprise app</div>
           <div class="arch-cells" style="grid-template-columns: 1.6fr 1fr;">
-            <div class="arch-cell"><div class="ct">Contract &amp; Legal Agent</div><div class="cs">Published to the agent gallery · discovered, shared, and run under central IT governance</div></div>
-            <div class="arch-cell"><div class="ct">Agent Designer</div><div class="cs">No-code variants per business unit</div></div>
+            <div class="arch-cell"><div class="ct">Contract &amp; Legal Agent</div><div class="cs">Published to the agent gallery · discovered, shared, and run under central IT governance</div><div class="st target">Target</div></div>
+            <div class="arch-cell"><div class="ct">Agent Designer</div><div class="cs">No-code variants per business unit</div><div class="st target">Target</div></div>
           </div>
         </div>
         <div class="arch-layer platform">
           <div class="arch-rlabel">Gemini Enterprise agent platform</div>
           <div class="arch-cells" style="grid-template-columns: 1.6fr 1fr 1fr 1fr;">
-            <div class="arch-cell"><div class="ct">Orchestration · ADK</div><div class="cs">Router + sub-agents: Ingestion · Clause-Extraction · Renewal-Watcher · Q&amp;A · Title-Status · graph-based, A2A / MCP</div></div>
-            <div class="arch-cell"><div class="ct">Agent Runtime</div><div class="cs">Managed runtime · Sessions · Memory Bank</div></div>
-            <div class="arch-cell"><div class="ct">Grounding</div><div class="cs">Data stores · RAG Engine · Vector Search · BigQuery</div></div>
-            <div class="arch-cell"><div class="ct">Models</div><div class="cs">Gemini on Vertex AI · Model Garden · direct model call drafts every Alerts response live, grounded in the contract — falls back to a deterministic template only if the call fails</div></div>
+            <div class="arch-cell"><div class="ct">Orchestration · ADK</div><div class="cs">Router + sub-agents: Ingestion · Clause-Extraction · Renewal-Watcher · Q&amp;A · Title-Status · graph-based, A2A / MCP</div><div class="st live">Live</div></div>
+            <div class="arch-cell"><div class="ct">Agent Runtime</div><div class="cs">Vertex AI Agent Engine · managed runtime · Sessions · Memory Bank</div><div class="st live">Live</div></div>
+            <div class="arch-cell"><div class="ct">Grounding</div><div class="cs">Vertex AI Search engine + data store, with local keyword fallback if unreachable · RAG Engine and BigQuery are target</div><div class="st part">Search live</div></div>
+            <div class="arch-cell"><div class="ct">Models</div><div class="cs">Gemini on Vertex AI · Model Garden · direct model call drafts every Alerts response live, grounded in the contract — falls back to a deterministic template only if the call fails</div><div class="st live">Live</div></div>
           </div>
         </div>
         <div class="arch-flow"><span>&#8595; Actions via connectors (write-back, drafts, tickets)</span><span class="r">ACL-aware sync of documents &amp; records &#8593;</span></div>
         <div class="arch-layer">
           <div class="arch-rlabel">Connector layer</div>
           <div class="arch-cells" style="grid-template-columns: repeat(5,1fr);">
-            <div class="arch-cell"><div class="ct">Drive connector</div><div class="cs">Native · legal shared folders</div></div>
-            <div class="arch-cell"><div class="ct">SAP connector</div><div class="cs">Vendors · POs · lease billing</div></div>
-            <div class="arch-cell"><div class="ct">Amicassa connector</div><div class="cs">Custom · ADK + Application Integration</div></div>
-            <div class="arch-cell"><div class="ct">Gmail ingestion</div><div class="cs">Emailed variations &amp; notices</div></div>
-            <div class="arch-cell"><div class="ct">Document AI</div><div class="cs">OCR · legacy scans · Filipino/English</div></div>
+            <div class="arch-cell"><div class="ct">Drive connector</div><div class="cs">Native · legal shared folders</div><div class="st target">Target</div></div>
+            <div class="arch-cell"><div class="ct">SAP connector</div><div class="cs">Native · vendors · POs · lease billing</div><div class="st target">Target</div></div>
+            <div class="arch-cell"><div class="ct">Amicassa connector</div><div class="cs">Custom · ADK + Application Integration</div><div class="st target">Target</div></div>
+            <div class="arch-cell"><div class="ct">Gmail ingestion</div><div class="cs">Emailed variations &amp; notices</div><div class="st target">Target</div></div>
+            <div class="arch-cell"><div class="ct">Document AI</div><div class="cs">OCR · legacy scans · Filipino/English · a real processor is configured and runs on Contract Detail</div><div class="st live">Live</div></div>
           </div>
         </div>
         <div class="arch-layer">
           <div class="arch-rlabel">Systems of record · by group company</div>
           <div class="arch-cells" style="grid-template-columns: repeat(5,1fr);">
-            <div class="arch-cell"><div class="ct">Amicassa · APSI</div><div class="cs">CTS · DOAS · taxes · titling tracker · buyer ledgers</div></div>
-            <div class="arch-cell"><div class="ct">SAP ERP · ABSI / Aprisa</div><div class="cs">Vendor masters · billing · payments</div></div>
-            <div class="arch-cell"><div class="ct">APMC + ALLRS</div><div class="cs">Lease processing · handover records</div></div>
-            <div class="arch-cell"><div class="ct">MDC project controls</div><div class="cs">Subcontracts · programmes · change orders</div></div>
-            <div class="arch-cell"><div class="ct">Contract vault</div><div class="cs">Legacy scans · pre-2018 agreements</div></div>
+            <div class="arch-cell"><div class="ct">Amicassa · APSI</div><div class="cs">CTS · DOAS · taxes · titling tracker · buyer ledgers</div><div class="st target">Target</div></div>
+            <div class="arch-cell"><div class="ct">SAP ERP · ABSI / Aprisa</div><div class="cs">Vendor masters · billing · payments</div><div class="st target">Target</div></div>
+            <div class="arch-cell"><div class="ct">APMC + ALLRS</div><div class="cs">Lease processing · handover records</div><div class="st target">Target</div></div>
+            <div class="arch-cell"><div class="ct">MDC project controls</div><div class="cs">Subcontracts · programmes · change orders</div><div class="st target">Target</div></div>
+            <div class="arch-cell"><div class="ct">Contract vault</div><div class="cs">Legacy scans · pre-2018 agreements</div><div class="st target">Target</div></div>
+          </div>
+        </div>
+        <div class="arch-layer">
+          <div class="arch-rlabel">Data store · today</div>
+          <div class="arch-cells" style="grid-template-columns: 1fr;">
+            <div class="arch-cell"><div class="ct">Synthetic contract records</div><div class="cs">14 contracts as JSON fixtures loaded into memory at startup — every agent tool, screen, and citation in this build reads from this single source. It stands in for everything in the two layers above until the connectors are wired.</div><div class="st live">Live</div></div>
           </div>
         </div>
       </div>
-      <div class="arch-caption">The buyer never sees this diagram. One Ayala Land front door — four group companies underneath.<br><br>Note on drafting: the letters shown on the Alerts screen are composed live by Gemini at the moment "Draft response" is clicked — grounded in that contract's actual dates, parties, and clauses — not precomputed or templated. A deterministic template exists purely as a fallback if the model call itself fails.</div>
+      <div class="arch-caption">The buyer never sees this diagram. One Ayala Land front door — four group companies underneath.<br><br>Note on drafting: the letters shown on the Alerts screen are composed live by Gemini at the moment "Draft response" is clicked — grounded in that contract's actual dates, parties, and clauses — not precomputed or templated. A deterministic template exists purely as a fallback if the model call itself fails.<br><br>Note on scope: what is live today is the agent platform itself — Agent Engine with the Router and five sub-agents, Document AI extraction, Vertex AI Search grounding, and Gmail SMTP send — reading from synthetic contract records. The connector layer, the systems of record behind it, and the governance controls are the target architecture, sized and named here but not yet integrated.</div>
     </div>
 
     <aside class="gov">
       <div class="gov-hd">Governance &amp; trust</div>
+      <div class="gov-item" style="border-bottom:1px solid var(--rule);">
+        <div class="gs">The controls below are enforced by the Gemini Enterprise platform, not by this application. None are configured in this build &mdash; they describe how a production deployment in Ayala Land's own tenant would be governed.</div>
+        <div class="gov-status">Target &mdash; not yet configured</div>
+      </div>
       <div class="gov-item"><div class="gt">Identity &amp; access</div><div class="gs">IdP + IAM · per-BU ACLs honored end-to-end · a buyer retrieves only their own account</div></div>
       <div class="gov-item"><div class="gt">Agent Gateway + Model Armor</div><div class="gs">Runtime policy enforcement on every agent interaction</div></div>
       <div class="gov-item"><div class="gt">Agent identity &amp; registry</div><div class="gs">Every agent versioned, permissioned, and auditable</div></div>
@@ -1279,7 +1320,7 @@
 </div><!-- /.appbody -->
 
 <div class="footer">
-  <div>Confidential &middot; Ayala Land &times; devx labs &times; Google Cloud &middot; synthetic demo data</div>
+  <div>Confidential &middot; DevX AI Labs &times; Ayala Land &times; Google Cloud &middot; synthetic demo data</div>
   <div class="r"><a href="/buyer" target="_blank">Buyer portal &#8599;</a><span id="footer-stamp">v1.0 · live</span></div>
 </div>
 
