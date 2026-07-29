@@ -6,6 +6,12 @@
       "runtimeExecutable": "./.venv/bin/uvicorn",
       "runtimeArgs": ["apps.web.server.app:app", "--port", "8000"],
       "port": 8000
+    },
+    {
+      "name": "adk-web",
+      "runtimeExecutable": "./.venv/bin/adk",
+      "runtimeArgs": ["web", "--port", "8001", "contract_agent"],
+      "port": 8001
     }
   ]
 }

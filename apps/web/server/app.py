@@ -411,6 +411,7 @@ def api_document(contract_id: str):
 def api_meta():
     return {
         "model": config.GEMINI_MODEL,
+        "available_models": config.AVAILABLE_MODELS,
         "project": config.GOOGLE_CLOUD_PROJECT,
         "location": config.GOOGLE_CLOUD_LOCATION,
         "demo_today": config.DEMO_TODAY,
@@ -418,6 +419,22 @@ def api_meta():
         "vertex_search_configured": bool(config.VERTEX_SEARCH_ENGINE_ID),
         "agent_engine_configured": bool(config.AGENT_ENGINE_RESOURCE_NAME),
     }
+
+
+class ModelSelectRequest(BaseModel):
+    model: str
+
+
+@app.post("/api/model")
+def api_model_set(req: ModelSelectRequest):
+    """Switch the model used for direct, single-shot Gemini calls (Alerts
+    drafts/refine). Does not affect the chat/Q&A agents — those run on an
+    already-deployed Vertex AI Agent Engine with a model baked in at deploy
+    time."""
+    if req.model not in config.AVAILABLE_MODELS:
+        return {"error": f"Unknown model '{req.model}'."}
+    config.GEMINI_MODEL = req.model
+    return {"model": config.GEMINI_MODEL}
 
 
 @app.get("/api/csd/buyers")

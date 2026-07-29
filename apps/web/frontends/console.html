@@ -75,6 +75,9 @@
   .brand-right .cur { color: var(--ink); }
   .live-dot { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); }
   .live-dot .p { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); animation: pulse 2s infinite; }
+  .model-select { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ok); background: transparent; border: none; outline: none; cursor: pointer; max-width: 180px; }
+  .model-select:hover, .model-select:focus { color: var(--ink); }
+  .model-select option { text-transform: none; letter-spacing: normal; color: var(--ink); background: var(--paper); }
   @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.35;} }
 
   .tabnav { border-bottom: 1px solid var(--rule); padding: 0 32px; display: flex; gap: 0; background: var(--paper); overflow-x: auto; }
@@ -885,7 +888,10 @@
   </div>
   <div class="brand-right">
     <span class="cur">Contract &amp; Legal Agent</span><span class="sep">/</span>
-    <span class="live-dot"><span class="p"></span> <span id="meta-badge">connecting…</span></span>
+    <span class="live-dot"><span class="p"></span>
+      <select id="model-select" class="model-select" title="Model for live drafting (Alerts) — the chat/Q&amp;A agent runs on a separately deployed Agent Engine and isn't affected by this"><option value="">connecting…</option></select>
+      <span id="meta-project"></span>
+    </span>
   </div>
 </div>
 
@@ -1441,11 +1447,30 @@ document.addEventListener('click', e => {
 let META = {};
 fetch(`${API}/api/meta`).then(r => r.json()).then(m => {
   META = m;
-  document.getElementById('meta-badge').textContent = `${m.model} · ${m.project}`;
+  const sel = document.getElementById('model-select');
+  sel.innerHTML = (m.available_models || [m.model]).map(mo =>
+    `<option value="${mo}" ${mo === m.model ? 'selected' : ''}>${mo}</option>`).join('');
+  document.getElementById('meta-project').textContent = `· ${m.project}`;
   document.getElementById('ctx-model').textContent = m.model;
   document.getElementById('ctx-project').textContent = `${m.project} (${m.location})`;
   document.getElementById('ctx-grounding').textContent = m.vertex_search_configured ? 'Vertex AI Search (live)' : 'Local keyword fallback';
-}).catch(() => { document.getElementById('meta-badge').textContent = 'offline'; });
+}).catch(() => {
+  const sel = document.getElementById('model-select');
+  sel.innerHTML = '<option>offline</option>';
+});
+
+document.getElementById('model-select').addEventListener('change', async e => {
+  const model = e.target.value;
+  try {
+    const res = await fetch(`${API}/api/model`, { method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ model }) }).then(r => r.json());
+    if (res.error) throw new Error(res.error);
+    META.model = res.model;
+    document.getElementById('ctx-model').textContent = res.model;
+  } catch (err) {
+    alert(`Could not switch model: ${err.message}`);
+  }
+});
 
 /* ================= SCREEN 01 — PORTFOLIO ================= */
 let PORTFOLIO = null;

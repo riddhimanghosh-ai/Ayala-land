@@ -37,7 +37,7 @@ STAGING_BUCKET = os.getenv("GCS_BUCKET") or f"gs://{PROJECT}-ayala-contracts"
 # Engine injects them itself; declaring them here fails deployment.
 ENV_VARS = {
     "GOOGLE_GENAI_USE_VERTEXAI": os.getenv("GOOGLE_GENAI_USE_VERTEXAI", "TRUE"),
-    "GEMINI_MODEL": os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+    "GEMINI_MODEL": os.getenv("GEMINI_MODEL", "gemini-3.5-flash"),
     "DOCAI_LOCATION": os.getenv("DOCAI_LOCATION", "us"),
     "DOCAI_PROCESSOR_ID": os.getenv("DOCAI_PROCESSOR_ID", ""),
     "VERTEX_SEARCH_LOCATION": os.getenv("VERTEX_SEARCH_LOCATION", "global"),
