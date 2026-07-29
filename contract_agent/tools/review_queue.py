@@ -43,9 +43,9 @@ def submit_for_review(
 
     additional_approvers: extra team keys (beyond the primary `team`) that
     must also sign off before this item can be sent — e.g. a high-severity
-    redline pushback that needs both Legal and Commercial to agree before it
-    goes out. When given, the item carries an `approvals` list and `/send`
-    is blocked until every entry in it is "approved"."""
+    alert that needs both Legal and Commercial to agree before it goes out.
+    When given, the item carries an `approvals` list and `/send` is blocked
+    until every entry in it is "approved"."""
     item_id = uuid.uuid4().hex[:10]
     approvals = None
     if additional_approvers:
